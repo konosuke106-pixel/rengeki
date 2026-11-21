@@ -10,6 +10,7 @@ const hitbox = (startup, active, box, data) => ({ from: startup + 1, to: startup
 // リーチ・威力・速さ・隙の釣り合いの決まり（node tools/reach.mjs で点数が出る）：
 //   リーチ1割長い ＝ 威力2割高い ＝ 発生1コマ速い ＝ 隙3コマ短い を、どれも「1点の得」と数え、
 //   カガリ（0点）を基準に、通常技の合計を 0点（±0.5）に収める。リーチが長いキャラは、威力・速さ・隙のどれかで払う
+//   飛び道具がないキャラ（オニ・クサリ・カブト）は、遠くから攻められない分の手当てとして +1点（+0.5〜+1.5）に収める
 function normals({ sp = 0, r = 1, d = 1, rec = 0 }) {
   const R = (v) => Math.round(v * r);
   const D = (v) => Math.round(v * d);
@@ -295,7 +296,7 @@ const tsuzumiMoves = {
 
 // オニ：遅くて重い。体力が減るほど攻撃が強くなる（rage）
 const oniMoves = {
-  ...normals({ sp: 2, r: 1.15, d: 1.12 }),
+  ...normals({ sp: 2, r: 1.2, d: 1.22 }),
   spN: {
     id: 'spN', name: '金棒落とし', rank: 4, total: 52, armor: [4, 16],
     boxes: [hitbox(18, 5, [100, 0, 150, 170], { dmg: 130, stun: 30, block: 22, kb: 8, lv: 'm', launch: 12, kd: true, hs: 14, fx: 'h', chip: 10 })],
@@ -326,10 +327,10 @@ const oniMoves = {
 
 // クサリ：鎖鎌で遠くの相手を引き寄せる（pull）
 const kusariMoves = {
-  ...normals({ sp: -1, r: 0.96, d: 0.94 }),
+  ...normals({ sp: -1, r: 0.96, d: 1.1 }),
   spN: {
     id: 'spN', name: '鎖投げ', rank: 4, total: 40, chain: true,
-    boxes: [hitbox(10, 5, [230, 90, 210, 36], { dmg: 75, stun: 40, block: 15, kb: 0, lv: 'm', pull: true, hs: 9, fx: 'm', chip: 3 })],
+    boxes: [hitbox(10, 5, [230, 90, 210, 36], { dmg: 75, stun: 40, block: 18, kb: 0, lv: 'm', pull: true, hs: 9, fx: 'm', chip: 3 })],
     anim: [[0, 'castW'], [9, 'jab'], [28, 'idle']],
   },
   spD: {
@@ -339,7 +340,7 @@ const kusariMoves = {
   },
   spF: {
     id: 'spF', name: '鎖払い', rank: 4, total: 42, crouch: true, chain: true,
-    boxes: [hitbox(10, 5, [200, 4, 220, 34], { dmg: 80, stun: 36, block: 15, kb: 0, lv: 'l', pull: true, hs: 9, fx: 'm', chip: 3 })],
+    boxes: [hitbox(10, 5, [200, 4, 220, 34], { dmg: 80, stun: 36, block: 18, kb: 0, lv: 'l', pull: true, hs: 9, fx: 'm', chip: 3 })],
     anim: [[0, 'crouch'], [9, 'sweep'], [26, 'crouch']],
   },
   super: {
@@ -479,12 +480,12 @@ const tsubasaMoves = {
 
 // カブト：盾で守る。ガード中に必殺で反撃（guardCancel → gc）、飛び道具を弾き返す（reflect）
 const kabutoMoves = {
-  ...normals({ sp: 1, r: 1.08, d: 1.12 }),
+  ...normals({ sp: 0, r: 1.08, d: 1.12 }),
   spN: {
-    id: 'spN', name: '盾突き', rank: 4, total: 46, armor: [3, 14],
-    boxes: [hitbox(14, 5, [84, 50, 100, 140], { dmg: 105, stun: 30, block: 20, kb: 10, lv: 'm', launch: 10, kd: true, wall: true, hs: 13, fx: 'h', chip: 6 })],
-    motion: [{ from: 10, to: 16, vx: 8 }],
-    anim: [[0, 'heavyW'], [13, 'heavy'], [32, 'idle']],
+    id: 'spN', name: '盾突き', rank: 4, total: 44, armor: [3, 14],
+    boxes: [hitbox(12, 5, [84, 50, 100, 140], { dmg: 105, stun: 30, block: 20, kb: 10, lv: 'm', launch: 10, kd: true, wall: true, hs: 13, fx: 'h', chip: 6 })],
+    motion: [{ from: 8, to: 14, vx: 8 }],
+    anim: [[0, 'heavyW'], [11, 'heavy'], [30, 'idle']],
   },
   spD: {
     id: 'spD', name: '盾弾き', hint: '飛び道具を打ち返す', rank: 4, total: 34, reflect: [3, 20],
@@ -493,7 +494,7 @@ const kabutoMoves = {
   },
   spF: {
     id: 'spF', name: '盾押し', rank: 4, total: 48, armor: [4, 18],
-    boxes: [hitbox(8, 12, [60, 30, 90, 160], { dmg: 80, stun: 28, block: 18, kb: 11, lv: 'm', hs: 11, fx: 'h', chip: 6 })],
+    boxes: [hitbox(8, 12, [60, 30, 90, 160], { dmg: 80, stun: 28, block: 24, kb: 11, lv: 'm', hs: 11, fx: 'h', chip: 6 })],
     motion: [{ from: 6, to: 20, vx: 9 }],
     anim: [[0, 'heavyW'], [6, 'parry'], [26, 'idle']],
   },

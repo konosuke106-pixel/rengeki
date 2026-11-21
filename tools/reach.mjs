@@ -106,6 +106,12 @@ export function specialScore(r) {
   const b = SPECIAL_BASE;
   return (r.reach / b.reach - 1) / 0.1 + (r.dmg / b.dmg - 1) / 0.2 + (b.startup - r.startup) + (r.adv - b.adv) / 3;
 }
+// 飛び道具がないキャラは、遠くから攻められない分の手当てとして、そのぶん得していい：
+// 通常技は +1点（+0.5〜+1.5）、必殺の突進・突き技は +3点まで
+export const NO_PROJ_BONUS = 1;
+export const hasProjectile = (ch) => Object.values(ch.moves).some((m) => m.spawn && m.spawn.length);
+export const normalTarget = (ch) => (hasProjectile(ch) ? 0 : NO_PROJ_BONUS);
+export const specialCap = (ch) => 2 + (hasProjectile(ch) ? 0 : NO_PROJ_BONUS);
 export const isLongSpecial = (ch, r) => r.id.startsWith('sp') && !r.proj && !r.special && !r.throw
   && !ch.moves[r.id].warp && r.reach >= 150 && r.adv !== null;
 
@@ -134,10 +140,13 @@ if (isMain) {
   const pct = (v) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`;
   const num = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
   console.log('\n釣り合いの点数（カガリ＝0。通常技は ±0.5 以内、必殺の突進・突き技は +2 以内が決まり）');
+  console.log('（飛び道具なし＝★ は手当てで、通常技は +0.5〜+1.5、突進・突き技は +3 以内）');
   console.log('キャラ        リーチ  威力  発生  隙   通常技の点  必殺の突進・突き技');
   for (const { id, ns, sps } of scores) {
-    const mark = Math.abs(ns.score) > 0.5 ? (ns.score > 0 ? ' ←得しすぎ' : ' ←損') : '';
-    const spText = sps.map((x) => `${x.name}${num(x.score)}${x.score > 2 ? '←' : ''}`).join(' ');
-    console.log(`${CHARS[id].name.padEnd(6, '　')} ${pct(ns.reach).padStart(5)} ${pct(ns.dmg).padStart(5)} ${num(ns.sp).padStart(5)} ${num(ns.rec).padStart(4)}  ${num(ns.score).padStart(6)}${mark.padEnd(7, '　')}  ${spText}`);
+    const ch = CHARS[id];
+    const off = ns.score - normalTarget(ch);
+    const mark = Math.abs(off) > 0.5 ? (off > 0 ? ' ←得しすぎ' : ' ←損') : '';
+    const spText = sps.map((x) => `${x.name}${num(x.score)}${x.score > specialCap(ch) ? '←' : ''}`).join(' ');
+    console.log(`${(ch.name + (hasProjectile(ch) ? '' : '★')).padEnd(6, '　')} ${pct(ns.reach).padStart(5)} ${pct(ns.dmg).padStart(5)} ${num(ns.sp).padStart(5)} ${num(ns.rec).padStart(4)}  ${num(ns.score).padStart(6)}${mark.padEnd(7, '　')}  ${spText}`);
   }
 }
