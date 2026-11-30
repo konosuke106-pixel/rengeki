@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- X（SNS）用の画像の元絵。?kind=profile（1000x1000、丸く切り抜かれる）／header（1500x500）
+<!-- X（SNS）用の画像の元絵（文字は英語の RENGEKI）。?kind=profile（1000x1000、丸く切り抜かれる）／header（1500x500）
      ゲームのキャラ描画をそのまま使う。tools/make-sns.ps1 で PNG にする -->
 <html lang="ja"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@900&display=swap">
@@ -25,8 +25,9 @@ cv.height = H;
 const ctx = cv.getContext('2d');
 
 // 日本語の字体は字ごとに分けて配られるので、使う字を指定して読み込む
-await document.fonts.load('400 100px "Dela Gothic One"', '連撃');
-await document.fonts.load('900 40px "Zen Kaku Gothic New"', 'RENGEKI');
+// 海外向けなので文字は英語（漢字の「連撃」は使わない）
+await document.fonts.load('400 100px "Dela Gothic One"', 'RENGEKI');
+await document.fonts.load('900 40px "Zen Kaku Gothic New"', 'FREE BROWSER FIGHTING GAME');
 
 function sky(top, mid, bottom) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -58,9 +59,19 @@ function speedLines(lines) {
   }
 }
 
-// 太い縁取りの文字
-function bigText(text, x, y, size, { fill = '#fff3dc', stroke = '#15101c', font = 'Dela Gothic One', weight = 400, spacing = 0, align = 'center' } = {}) {
+// 太い縁取りの文字。maxWidth を渡すと、その幅に収まるよう字の大きさを縮める
+function bigText(text, x, y, size, { fill = '#fff3dc', stroke = '#15101c', font = 'Dela Gothic One', weight = 400, spacing = 0, align = 'center', maxWidth = 0 } = {}) {
   ctx.font = `${weight} ${size}px "${font}"`;
+  if (maxWidth) {
+    if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
+    const w = ctx.measureText(text).width;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    if (w > maxWidth) {
+      spacing *= maxWidth / w;
+      size *= maxWidth / w;
+      ctx.font = `${weight} ${size}px "${font}"`;
+    }
+  }
   ctx.textAlign = align;
   ctx.textBaseline = 'alphabetic';
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
@@ -88,7 +99,8 @@ if (kind === 'profile') {
   shade.addColorStop(1, 'rgba(21,16,28,0.85)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, H * 0.55, W, H * 0.45);
-  bigText('連撃', W * 0.5, H * 0.87, 210, { fill: '#fff3dc', spacing: -6 });
+  // 丸の中に収まる幅（下の方ほど丸は細い）
+  bigText('RENGEKI', W * 0.5, H * 0.83, 200, { fill: '#fff3dc', spacing: 2, maxWidth: W * 0.64 });
 } else {
   // ヘッダー：16人が並ぶ。左下はアイコンが重なるので、大事なものを置かない
   sky('#20142f', '#7a2c4a', '#e07a3a');
@@ -116,8 +128,8 @@ if (kind === 'profile') {
     fighter(id, pose, W * fx[i], H * 1.0 - lift, 1.15, fx[i] < 0.5 ? 1 : -1);
   });
   fighter('kagari', 'heavy', W * 0.555, H * 1.02, 1.4);
-  bigText('連撃', W * 0.5, H * 0.36, 170, { spacing: -4 });
-  bigText('R E N G E K I', W * 0.5, H * 0.48, 40, { font: 'Zen Kaku Gothic New', weight: 900, fill: '#f6c445' });
+  bigText('RENGEKI', W * 0.5, H * 0.32, 150, { spacing: 4, maxWidth: W * 0.5 });
+  bigText('FREE BROWSER FIGHTING GAME', W * 0.5, H * 0.42, 36, { font: 'Zen Kaku Gothic New', weight: 900, fill: '#f6c445', spacing: 3 });
 }
 document.title = 'ready';
 </script></body></html>
