@@ -350,7 +350,7 @@ function drawSafari(t) {
     ctx.beginPath(); ctx.moveTo(345, iy - 5); ctx.lineTo(345, iy + 5); ctx.moveTo(340, iy); ctx.lineTo(350, iy); ctx.stroke();
     tapRing(195, iy, t, TAPS.safari[1]);
   }
-  // 「ホーム画面に追加」の確認（名前は今のゲームと同じ。index.html の apple-mobile-web-app-title）
+  // 「ホーム画面に追加」の確認（名前は今のゲームと同じ RENGEKI。index.html の apple-mobile-web-app-title）
   if (t >= 116) {
     const k = ease((t - 116) / 12);
     ctx.save();
@@ -362,7 +362,7 @@ function drawSafari(t) {
     txt(L('追加', 'Add'), 347, 92, 17, INK, { font: BODY, weight: 900, align: 'center' });
     rr(14, 124, 362, 92, 14, '#ffffff');
     img(icon, 28, 138, 64, 64, 15);
-    txt('連撃', 110, 168, 18, INK, { font: BODY, weight: 900 });
+    txt('RENGEKI', 110, 168, 18, INK, { font: BODY, weight: 900 });
     ctx.fillStyle = 'rgba(21,16,28,.12)'; ctx.fillRect(110, 180, 250, 1);
     txt('rengeki.pages.dev', 110, 202, 13, '#6b6275', { font: BODY, weight: 700 });
     tapRing(347, 86, t, TAPS.safari[2]);

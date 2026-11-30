@@ -36,6 +36,15 @@ test('iPhone の X などのアプリの中は、先に Safari で開く案内',
   assert.equal(phone(IPHONE_WEBVIEW), 'ios-app');
 });
 
+test('ホーム画面のアイコンの名前は RENGEKI（海外の人にも読める）', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  assert.equal(JSON.parse(read('manifest.webmanifest')).short_name, 'RENGEKI');
+  for (const p of ['index.html', 'tools/build.mjs']) {
+    assert.match(read(p), /<meta name="apple-mobile-web-app-title" content="RENGEKI">/, p);
+  }
+});
+
 test('Android は Chrome の手順、アプリの中は先に Chrome で開く案内', () => {
   assert.equal(phone(ANDROID_CHROME), 'android');
   assert.equal(phone(ANDROID_WEBVIEW), 'android-app');

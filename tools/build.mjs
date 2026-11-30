@@ -49,7 +49,7 @@ writeFileSync(root + 'dist/index.html', `<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="連撃">
+<meta name="apple-mobile-web-app-title" content="RENGEKI">
 <title>連撃 RENGEKI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="styles.css">
