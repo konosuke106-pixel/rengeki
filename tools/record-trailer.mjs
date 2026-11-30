@@ -7,15 +7,18 @@
 //   node tools/record-trailer.mjs --page=promo-ranked          … ランクマッチの宣伝動画 dist/promo-ranked.mp4（横長）
 //   node tools/record-trailer.mjs --page=promo-ranked --tall   … 同じ中身の縦長 dist/promo-ranked-tall.mp4（1080x1920）
 //   node tools/record-trailer.mjs --page=promo-ranked --shots=300,900  … 録画せず、そのコマの静止画を dist/shots/ に保存（確認用）
+//   --lang=en を付けると字幕も画面も英語の版（名前に -en が付く。例 dist/promo-ranked-tall-en.mp4）。今は promo-ranked だけ対応
 const args = process.argv.slice(2);
 const opt = (name) => { const a = args.find((x) => x.startsWith(`--${name}=`)); return a ? a.slice(name.length + 3) : null; };
+const lang = opt('lang');
+if (lang && !/^[a-z]{2}$/.test(lang)) throw new Error(`--lang の形がおかしい: ${lang}`);
 // small は軽め（スマホに送る・SNS用。送れるのは30MBまで）。--vbr=ビット毎秒 で細かく決められる
 const vbr = opt('vbr') ? Number(opt('vbr')) : args.includes('small') ? 2500000 : 0;
 const small = vbr > 0;
 const tall = args.includes('--tall');
 const page = opt('page') || 'trailer';
 const shots = opt('shots') ? opt('shots').split(',').map(Number).filter((n) => n >= 0) : null;
-const name = `${page}${tall ? '-tall' : ''}${small ? '-small' : ''}`;
+const name = `${page}${tall ? '-tall' : ''}${lang ? `-${lang}` : ''}${small ? '-small' : ''}`;
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -152,7 +155,7 @@ server.listen(port, '127.0.0.1', () => {
     '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
     '--force-device-scale-factor=1', tall ? '--window-size=1080,1920' : '--window-size=1280,720',
-    `http://localhost:${port}/tools/${page}.html?${query}${tall ? '&tall=1' : ''}`,
+    `http://localhost:${port}/tools/${page}.html?${query}${tall ? '&tall=1' : ''}${lang ? `&lang=${lang}` : ''}`,
   ], { stdio: 'ignore' });
   setTimeout(() => { console.error(shots ? '時間内に静止画が届きませんでした' : '時間内に動画が届きませんでした'); browser?.kill(); process.exit(1); }, 120000);
 });

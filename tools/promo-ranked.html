@@ -30,10 +30,11 @@ import { TEXT_EN } from '../src/text-en.js';
 import { TEXT_ES } from '../src/text-es.js';
 import { TEXT_ZH } from '../src/text-zh.js';
 import { TEXT_KO } from '../src/text-ko.js';
-// 字幕も画面も日本語で録る（録画用の Edge の言語設定に左右されないように）
-setLang('ja');
-
 const params = new URLSearchParams(location.search);
+// 字幕も画面も日本語で録る（録画用の Edge の言語設定に左右されないように）。?lang=en なら全部英語（海外向け）
+const EN = params.get('lang') === 'en';
+setLang(EN ? 'en' : 'ja');
+const L = (ja, en) => (EN ? en : ja); // このページだけの文（字幕・ロゴなど）の日本語と英語
 const STILL = params.has('still') ? Number(params.get('still')) : null;
 const RECORD = params.has('record');
 const TALL = params.has('tall');
@@ -71,11 +72,11 @@ const NEW_RATING = ME.rating + DELTA;
 const RANK = [
   { name: 'Kuro', bot: true, rating: 1850 },
   { name: 'Yuki', bot: true, rating: 1780 },
-  { name: 'とうふ師範', rating: 1731, wins: 22, games: 31 },
+  { name: L('とうふ師範', 'TofuSensei'), rating: 1731, wins: 22, games: 31 },
   { name: 'Ryu', bot: true, rating: 1700 },
   { name: 'NekoPunch', rating: 1658, wins: 17, games: 26 },
   { name: 'Shino', bot: true, rating: 1600 },
-  { name: 'かぜまる', rating: 1561, wins: 11, games: 18 },
+  { name: L('かぜまる', 'Kazemaru'), rating: 1561, wins: 11, games: 18 },
   { name: 'Gan', bot: true, rating: 1520 },
   { name: ME.name, rating: NEW_RATING, wins: 1, games: 1, me: true },
 ];
@@ -85,35 +86,45 @@ const MY_RANK = RANK.findIndex((r) => r.me) + 1;
 const MATCH = { p1: ME.char, p2: BOT.char, stage: CHARS[BOT.char].stage, levels: ['hard', BOT.level], seed: [419707, 5550637] };
 
 /* ---------- 場面の並び（from は試合開始からのコマ。tools/promo-scan.mjs で探した） ---------- */
-const FEATS = ['ランクマッチ', 'BOT', 'レート', 'ランキング', '5言語'];
+const FEATS = L(['ランクマッチ', 'BOT', 'レート', 'ランキング', '5言語'], ['Ranked', 'BOT', 'Rating', 'Leaderboard', '5 languages']);
+// 字幕。en は英語版（?lang=en）で置き換える分
 const SCENES = [
   { kind: 'intro', len: 2 * BAR, full: true },
   { kind: 'online', len: 2 * BAR, feat: 0, caps: [
-    { at: 0, cap: '世界の誰かとランクマッチ', tall: '世界の誰かと\nランクマッチ', sub: 'オンライン対戦 →「相手を探す」' },
-    { at: 96, cap: '誰もいなくても10秒でBOTが相手に', tall: '誰もいなくても\n10秒でBOTが相手に', sub: 'レートの近いBOTが10体スタンバイ' },
+    { at: 0, cap: '世界の誰かとランクマッチ', tall: '世界の誰かと\nランクマッチ', sub: 'オンライン対戦 →「相手を探す」',
+      en: { cap: 'Ranked matches vs the world', tall: 'Ranked matches\nvs the world', sub: 'Online → "Find opponent"' } },
+    { at: 96, cap: '誰もいなくても10秒でBOTが相手に', tall: '誰もいなくても\n10秒でBOTが相手に', sub: 'レートの近いBOTが10体スタンバイ',
+      en: { cap: 'Nobody online? A BOT in 10 sec', tall: 'Nobody online?\nA BOT in 10 sec', sub: '10 BOTs on standby near your rating' } },
   ] },
   { kind: 'select', len: 1.5 * BAR, feat: 1 },
   { kind: 'vs', len: BAR / 2, feat: 1, landNoCap: true },
   { kind: 'clip', len: 2 * BAR, feat: 1, from: 5680, caps: [
-    { at: 0, cap: 'BOTは10体・レート1100〜1850', tall: 'BOTは10体\nレート1100〜1850', sub: '名前の前には必ず「BOT」の印' },
+    { at: 0, cap: 'BOTは10体・レート1100〜1850', tall: 'BOTは10体\nレート1100〜1850', sub: '名前の前には必ず「BOT」の印',
+      en: { cap: '10 BOTs, rated 1100–1850', tall: '10 BOTs\nrated 1100–1850', sub: 'Every BOT is tagged "BOT"' } },
   ] },
   { kind: 'clip', len: 2.5 * BAR, feat: 2, from: 6120, slowAt: 6237, caps: [
-    { at: 0, cap: '超必殺で決めろ！', sub: 'ログイン中ならBOT戦でもレートが動く', side: 'right' }, // 決着は画面の左端なので字幕は右に
+    { at: 0, cap: '超必殺で決めろ！', sub: 'ログイン中ならBOT戦でもレートが動く', side: 'right', // 決着は画面の左端なので字幕は右に
+      en: { cap: 'Finish with a super!', tall: 'Finish with\na super!', sub: 'Signed in? BOT wins count for rating' } },
   ] },
   { kind: 'result', len: 1.5 * BAR, feat: 2, caps: [
-    { at: 0, cap: '勝てばレートが上がる', tall: '勝てば\nレートが上がる', sub: 'はじめは1500から' },
+    { at: 0, cap: '勝てばレートが上がる', tall: '勝てば\nレートが上がる', sub: 'はじめは1500から',
+      en: { cap: 'Win to raise your rating', tall: 'Win to raise\nyour rating', sub: 'Everyone starts at 1500' } },
   ] },
   { kind: 'ranking', len: 2 * BAR, feat: 3, caps: [
-    { at: 0, cap: '上位100人のランキング', tall: '上位100人の\nランキング', sub: '人もBOTも同じ表に。BOTには「BOT」の印' },
+    { at: 0, cap: '上位100人のランキング', tall: '上位100人の\nランキング', sub: '人もBOTも同じ表に。BOTには「BOT」の印',
+      en: { cap: 'Top 100 leaderboard', tall: 'Top 100\nleaderboard', sub: 'Players and BOTs on one board' } },
   ] },
   { kind: 'login', len: BAR, feat: 3, caps: [
-    { at: 0, cap: 'Googleログインでレートとランキング', tall: 'Googleログインで\nレートとランキング', sub: 'ログインしなくても全部遊べる' },
+    { at: 0, cap: 'Googleログインでレートとランキング', tall: 'Googleログインで\nレートとランキング', sub: 'ログインしなくても全部遊べる',
+      en: { cap: 'Sign in with Google to get rated', tall: 'Sign in with Google\nto get rated', sub: 'Everything is playable without it' } },
   ] },
   { kind: 'langs', len: 1.5 * BAR, feat: 4, caps: [
-    { at: 0, cap: '5言語対応', sub: '日本語・English・Español・中文・한국어' },
+    { at: 0, cap: '5言語対応', sub: '日本語・English・Español・中文・한국어',
+      en: { cap: '5 languages', sub: 'English · 日本語 · Español · 中文 · 한국어' } },
   ] },
   { kind: 'end', len: 2.5 * BAR, full: true },
 ];
+if (EN) for (const sc of SCENES) for (const cp of sc.caps || []) Object.assign(cp, cp.en);
 let start = 0;
 for (const sc of SCENES) { sc.start = start; start += sc.len; }
 const TOTAL = start;
@@ -193,11 +204,25 @@ function measure(c, s, size, font = DISPLAY, weight = '') {
   c.letterSpacing = '0px';
   return c.measureText(s).width;
 }
-// 日本語の文を幅で折り返す（句読点や閉じかっこは行の頭に来ないようにする）
+// 幅 maxW に収まる字の大きさ（size より大きくはしない）
+function fitSize(c, s, size, maxW, font = DISPLAY, weight = '') {
+  const w = measure(c, s, size, font, weight);
+  return w > maxW ? Math.floor((size * maxW) / w) : size;
+}
+// 日本語の文を幅で折り返す（句読点や閉じかっこは行の頭に来ないようにする）。英語は単語の切れ目で折り返す
 function wrap(c, s, maxW, size, font = BODY, weight = '') {
   c.font = `${weight ? weight + ' ' : ''}${size}px ${font}`;
   const lines = [];
   let line = '';
+  if (EN) {
+    for (const word of s.trim().split(/\s+/)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && c.measureText(next).width > maxW) { lines.push(line); line = word; }
+      else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
   for (const ch of s) {
     if (line && c.measureText(line + ch).width > maxW && !'。、）」・…！'.includes(ch)) { lines.push(line); line = ch; }
     else line += ch;
@@ -303,8 +328,8 @@ function paintTitleBg() {
       const y = 150 + i * 100;
       rect(c, artW + 52, y, PW - artW - 104, 86, '#241c2d');
       rect(c, artW + 52, y, 8, 86, PERSIMMON);
-      txt(c, b, artW + 78, y + 46, 34, PAPER);
-      txt(c, s, artW + 78, y + 72, 15, PAPER_DIM, { font: BODY, weight: 500 });
+      txt(c, T(b), artW + 78, y + 46, 34, PAPER);
+      txt(c, T(s), artW + 78, y + 72, 15, PAPER_DIM, { font: BODY, weight: 500 });
     });
 }
 
@@ -378,7 +403,7 @@ function drawOnline(t) {
       // 10秒待つところは早送りで見せる（動画用の目印）
       const blink = Math.floor(t / 8) % 2 ? 1 : 0.55;
       ctx.globalAlpha = blink;
-      txt(ctx, '▶▶ 早送り', PANEL_X + PANEL_W - PAD, y + 50, 20, GOLD, { font: BODY, weight: 900, align: 'right' });
+      txt(ctx, L('▶▶ 早送り', '▶▶ FAST-FORWARD'), PANEL_X + PANEL_W - PAD, y + 50, 20, GOLD, { font: BODY, weight: 900, align: 'right' });
       ctx.globalAlpha = 1;
       // 残り時間の帯
       const k = Math.min(1, (t - 58) / 92);
@@ -401,10 +426,12 @@ function drawSelect(t) {
   const cw = chipBtn(16, 18, T('戻る'));
   const hx = 16 + cw + 16;
   const heads = selectHeading();
-  // 見出しの「BOT Mina（レート 1450）」に金の下線（動画用の目印）
-  const botPart = `BOT ${BOT.name}（${T('レート')} ${BOT.rating}）`;
-  const uw = measure(ctx, botPart, 34) * ease((t - 10) / 14);
-  if (t >= 10) rect(ctx, hx - 4, 18 + 34, uw + 8, 12, 'rgba(246,196,69,.55)');
+  // 見出しの「BOT Mina（レート 1450）」に金の下線（動画用の目印）。英語は「Versus 」の後ろから
+  const i0 = heads[0].indexOf('BOT');
+  const i1 = heads[0].indexOf(EN ? ')' : '）', i0) + 1;
+  const ux = measure(ctx, heads[0].slice(0, i0), 34);
+  const uw = measure(ctx, heads[0].slice(i0, i1), 34) * ease((t - 10) / 14);
+  if (t >= 10) rect(ctx, hx + ux - 4, 18 + 34, uw + 8, 12, 'rgba(246,196,69,.55)');
   heads.forEach((l, i) => txt(ctx, l, hx, 18 + 34 + i * 41, 34, PAPER));
   const top = 18 + heads.length * 41 + 18;
   const gap = 8, cols = 8;
@@ -461,7 +488,7 @@ function drawVs(t) {
   ctx.restore();
   // 名前の帯
   rect(ctx, 0, 585, PW, 135, 'rgba(21,16,28,.82)');
-  txt(ctx, 'あなた', 60, 662, 64, PAPER);
+  txt(ctx, L('あなた', 'YOU'), 60, 662, 64, PAPER);
   txt(ctx, T(me.name), 64, 700, 24, GOLD, { font: BODY, weight: 900, spacing: 4 });
   const nameW = measure(ctx, BOT.name, 64);
   const bx = PW - 60 - nameW - 16 - 112;
@@ -483,7 +510,7 @@ function drawVs(t) {
 // 対戦中の上に「あなた VS BOT Mina」（動画用の目印。ゲームの画面には出ない）
 function versusTag() {
   const y = 104;
-  const a = 'あなた', b = BOT.name;
+  const a = L('あなた', 'YOU'), b = BOT.name;
   const wa = measure(ctx, a, 24, BODY, 900), wb = measure(ctx, b, 26);
   const w = wa + 22 + 40 + 22 + 60 + 8 + wb + 40;
   const x = 640 - w / 2;
@@ -624,12 +651,12 @@ function drawLogin(t) {
     cy += h2(x, cy, T('アカウント')) + 14;
     txt(ctx, T('ランキングに出す名前（2〜12文字）'), x, cy + 16, 16, PAPER, { font: BODY, weight: 700 });
     cy += 28;
-    const sw = measure(ctx, T('保存'), 18, BODY, 900) + 36;
+    const sw = measure(ctx, T('登録する'), 18, BODY, 900) + 36;
     rect(ctx, x, cy, INNER - sw - 8, 43, PAPER);
     const typed = ME.name.slice(0, Math.max(0, Math.floor((t - 48) / 2)));
     txt(ctx, typed, x + 10, cy + 22, 20, INK, { font: BODY, weight: 700, base: 'middle' });
     if (Math.floor(t / 10) % 2) rect(ctx, x + 12 + measure(ctx, typed, 20, BODY, 700), cy + 9, 2, 26, INK);
-    action(x + INNER - sw, cy, T('保存'), { down: t >= 70 && t < 76 });
+    action(x + INNER - sw, cy, T('登録する'), { down: t >= 70 && t < 76 });
     tapRing(ctx, x + INNER - sw / 2, cy + 22, t, 70);
     cy += 43 + 14;
     if (t >= 74) txt(ctx, T('レート {rating}・{wins}勝 / {games}試合', { rating: NEW_RATING, wins: 1, games: 1 }), x, cy + 16, 16, PAPER, { font: BODY, weight: 700 });
@@ -642,13 +669,14 @@ function drawLogin(t) {
 
 // 5言語：同じ結果の文を、ゲームの訳の辞書から出す
 const tr = (dict, key, vars = {}) => (dict ? dict[key] : key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+// 英語版は English を一番上に
 const LANG_LINES = [
   ['日本語', null, DISPLAY, BODY],
   ['English', TEXT_EN, DISPLAY, BODY],
   ['Español', TEXT_ES, DISPLAY, BODY],
   ['简体中文', TEXT_ZH, ZH, ZH],
   ['한국어', TEXT_KO, KO, KO],
-].map(([label, dict, font, small]) => ({
+].sort((a, b) => (EN ? (b[0] === 'English') - (a[0] === 'English') : 0)).map(([label, dict, font, small]) => ({
   label, font, small,
   win: tr(dict, 'BOT {name} に勝利！', { name: BOT.name }),
   rate: tr(dict, 'レート {delta}（{rating}）', { delta: `+${DELTA}`, rating: NEW_RATING }),
@@ -713,7 +741,8 @@ function viewOf(sc, t) {
     // 全体を見せてから、自分の行に寄る
     const k = ease((t - 100) / 14);
     land = lerpRect(FULL, [240, 120, 800, 450], k);
-    tall = lerpRect(PANEL_TALL, [236, 96, 690, 591], k);
+    // 英語は右端の「Wins / Games」が長いので少し広く見せる
+    tall = lerpRect(PANEL_TALL, L([236, 96, 690, 591], [246, 94, 730, 625]), k);
   }
   return TALL ? tall : land;
 }
@@ -776,7 +805,7 @@ function seal(c, x, y, r, label, t, at) {
   c.beginPath();
   c.arc(0, 0, r - 9, 0, Math.PI * 2);
   c.stroke();
-  txt(c, label, 0, 4, r * 0.62, PAPER, { align: 'center', base: 'middle' });
+  txt(c, label, 0, 4, fitSize(c, label, r * 0.62, r * 1.45), PAPER, { align: 'center', base: 'middle' });
   c.restore();
 }
 function drawIntro(c, t) {
@@ -789,8 +818,11 @@ function drawIntro(c, t) {
   c.translate(shake, shake * 0.6);
   if (t >= 4) {
     c.globalAlpha = ease((t - 4) / 10);
-    txt(c, '連撃', cx - 10, cy - (TALL ? 230 : 165), TALL ? 96 : 72, PAPER, { align: 'right' });
-    txt(c, 'RENGEKI', cx + 14, cy - (TALL ? 236 : 170), TALL ? 34 : 26, GOLD, { font: BODY, weight: 900, spacing: 8, align: 'left' });
+    if (EN) txt(c, 'RENGEKI', cx, cy - (TALL ? 230 : 165), TALL ? 80 : 60, PAPER, { align: 'center', spacing: 6 });
+    else {
+      txt(c, '連撃', cx - 10, cy - (TALL ? 230 : 165), TALL ? 96 : 72, PAPER, { align: 'right' });
+      txt(c, 'RENGEKI', cx + 14, cy - (TALL ? 236 : 170), TALL ? 34 : 26, GOLD, { font: BODY, weight: 900, spacing: 8, align: 'left' });
+    }
     c.globalAlpha = 1;
   }
   if (t >= 18) brush(c, 60, cy - big * 0.75, W - 120, big * 1.25, RED, (t - 18) / 14);
@@ -800,15 +832,18 @@ function drawIntro(c, t) {
     c.translate(cx, cy + big * 0.12);
     c.scale(1.4 - 0.4 * k, 1.4 - 0.4 * k);
     c.globalAlpha = k;
-    txt(c, 'ランクマッチ', 0, 0, big, PAPER, { align: 'center', base: 'middle', line: 16 });
+    const word = L('ランクマッチ', 'RANKED');
+    txt(c, word, 0, 0, fitSize(c, word, big, W - 200), PAPER, { align: 'center', base: 'middle', line: 16 });
     c.restore();
   }
-  if (TALL) seal(c, cx, cy + 270, 96, '開幕', t, 60);
-  else seal(c, cx + 500, cy - 110, 76, '開幕', t, 60);
+  if (TALL) seal(c, cx, cy + 270, 96, L('開幕', 'LIVE'), t, 60);
+  else seal(c, cx + 500, cy - 110, 76, L('開幕', 'LIVE'), t, 60);
   if (t >= 104) {
     c.globalAlpha = ease((t - 104) / 12);
-    const lines = TALL ? ['世界の誰かと、', 'ブラウザで今すぐ対戦。'] : ['世界の誰かと、ブラウザで今すぐ対戦。'];
-    lines.forEach((l, i) => txt(c, l, cx, (TALL ? cy + 480 : cy + 200) + i * 62, TALL ? 50 : 36, PAPER, { font: BODY, weight: 900, align: 'center', spacing: 4 }));
+    const lines = TALL ? L(['世界の誰かと、', 'ブラウザで今すぐ対戦。'], ['Fight anyone in the world,', 'right in your browser.'])
+      : [L('世界の誰かと、ブラウザで今すぐ対戦。', 'Fight anyone in the world, right in your browser.')];
+    const size = TALL ? 50 : 36;
+    lines.forEach((l, i) => txt(c, l, cx, (TALL ? cy + 480 : cy + 200) + i * 62, fitSize(c, l, size, W - 120, BODY, 900), PAPER, { font: BODY, weight: 900, align: 'center', spacing: EN ? 1 : 4 }));
     c.globalAlpha = 1;
   }
   c.restore();
@@ -824,13 +859,16 @@ function drawEnd(c, t) {
     c.restore();
     c.fillStyle = 'rgba(21,16,28,.8)';
     c.fillRect(0, 0, 780, H);
-    txt(c, '連撃', 70, 230, 170, PAPER);
-    txt(c, 'RENGEKI', 78, 290, 34, GOLD, { spacing: 20 });
-    const lines = [['オンライン ランクマッチ開幕', 38], ['ブラウザで今すぐ・無料', 38]];
+    if (EN) txt(c, 'RENGEKI', 70, 250, fitSize(c, 'RENGEKI', 130, 640), PAPER);
+    else {
+      txt(c, '連撃', 70, 230, 170, PAPER);
+      txt(c, 'RENGEKI', 78, 290, 34, GOLD, { spacing: 20 });
+    }
+    const lines = L([['オンライン ランクマッチ開幕', 38], ['ブラウザで今すぐ・無料', 38]], [['Online ranked matches are live', 38], ['Free · play now in your browser', 38]]);
     lines.forEach(([l, size], i) => {
       if (t < 24 + i * 14) return;
       c.globalAlpha = ease((t - 24 - i * 14) / 10);
-      txt(c, l, 78, 372 + i * 56, size, PAPER, { font: BODY, weight: 900 });
+      txt(c, l, 78, 372 + i * 56, fitSize(c, l, size, 660, BODY, 900), PAPER, { font: BODY, weight: 900 });
       c.globalAlpha = 1;
     });
     if (t >= 64) {
@@ -842,7 +880,7 @@ function drawEnd(c, t) {
       c.fillRect(0, 0, 600, 92);
       txt(c, 'rengeki.pages.dev', 300, 62, 44, INK, { align: 'center' });
       c.restore();
-      txt(c, 'スマホでもPCでも・ログインなしでも遊べる', 78, 626, 24, PAPER, { font: BODY, weight: 700, spacing: 2 });
+      txt(c, L('スマホでもPCでも・ログインなしでも遊べる', 'Phone or PC · no login needed to play'), 78, 626, 24, PAPER, { font: BODY, weight: 700, spacing: 2 });
     }
     return;
   }
@@ -859,12 +897,15 @@ function drawEnd(c, t) {
   c.restore();
   c.fillStyle = 'rgba(21,16,28,.8)';
   c.fillRect(0, 0, W, 1090);
-  txt(c, '連撃', W / 2, 400, 250, PAPER, { align: 'center' });
-  txt(c, 'RENGEKI', W / 2 + 14, 478, 48, GOLD, { align: 'center', spacing: 28 });
-  [['オンライン', 54], ['ランクマッチ開幕', 64], ['ブラウザで今すぐ・無料', 54]].forEach(([l, size], i) => {
+  if (EN) txt(c, 'RENGEKI', W / 2, 430, fitSize(c, 'RENGEKI', 200, W - 120), PAPER, { align: 'center' });
+  else {
+    txt(c, '連撃', W / 2, 400, 250, PAPER, { align: 'center' });
+    txt(c, 'RENGEKI', W / 2 + 14, 478, 48, GOLD, { align: 'center', spacing: 28 });
+  }
+  L([['オンライン', 54], ['ランクマッチ開幕', 64], ['ブラウザで今すぐ・無料', 54]], [['Online', 54], ['Ranked matches are live', 64], ['Free · play in your browser', 54]]).forEach(([l, size], i) => {
     if (t < 20 + i * 12) return;
     c.globalAlpha = ease((t - 20 - i * 12) / 10);
-    txt(c, l, W / 2, 610 + i * 78, size, PAPER, { font: BODY, weight: 900, align: 'center' });
+    txt(c, l, W / 2, 610 + i * 78, fitSize(c, l, size, W - 100, BODY, 900), PAPER, { font: BODY, weight: 900, align: 'center' });
     c.globalAlpha = 1;
   });
   if (t >= 64) {
@@ -876,7 +917,7 @@ function drawEnd(c, t) {
     c.fillRect(-440, 0, 880, 112);
     txt(c, 'rengeki.pages.dev', 0, 76, 64, INK, { align: 'center' });
     c.restore();
-    txt(c, 'スマホでもPCでも・ログインなしでも遊べる', W / 2, 1026, 34, PAPER, { font: BODY, weight: 700, align: 'center' });
+    txt(c, L('スマホでもPCでも・ログインなしでも遊べる', 'Phone or PC · no login needed to play'), W / 2, 1026, 34, PAPER, { font: BODY, weight: 700, align: 'center' });
   }
 }
 
@@ -895,7 +936,7 @@ function captionLand(g, sc) {
   const cp = captionAt(g);
   if (!cp || sc.landNoCap) return;
   const c = out;
-  const size = cp.cap.length > 13 ? 42 : 50;
+  const size = EN ? fitSize(out, cp.cap, 50, 1080) : cp.cap.length > 13 ? 42 : 50;
   const tw = Math.max(measure(c, cp.cap, size), measure(c, cp.sub, 22, BODY, 900));
   const boxW = Math.min(1180, Math.max(560, tw + 120));
   const k = ease((g - cp.start) / 10);
@@ -925,8 +966,11 @@ function composeTall(g, sc, v) {
   c.fillStyle = bg;
   c.fillRect(0, 0, W, H);
   // 上：名前
-  txt(c, '連撃', W / 2 - 10, 96, 56, PAPER, { align: 'right' });
-  txt(c, 'RENGEKI', W / 2 + 14, 90, 28, GOLD, { font: BODY, weight: 900, spacing: 8 });
+  if (EN) txt(c, 'RENGEKI', W / 2, 96, 52, PAPER, { align: 'center', spacing: 4 });
+  else {
+    txt(c, '連撃', W / 2 - 10, 96, 56, PAPER, { align: 'right' });
+    txt(c, 'RENGEKI', W / 2 + 14, 90, 28, GOLD, { font: BODY, weight: 900, spacing: 8 });
+  }
   // 字幕
   const cp = captionAt(g);
   if (cp) {
@@ -937,8 +981,10 @@ function composeTall(g, sc, v) {
     c.globalAlpha = k;
     c.translate(0, (1 - k) * 30);
     brush(c, 70, y0 - 100, W - 140, 22, RED, k);
-    lines.forEach((l, i) => txt(c, l, W / 2, y0 + i * 104, 88, PAPER, { align: 'center' }));
-    txt(c, cp.sub, W / 2, y0 + (lines.length - 1) * 104 + 76, 34, GOLD, { font: BODY, weight: 900, align: 'center', spacing: 2 });
+    // 長い行（英語）は全部の行を同じ大きさに縮めて幅に収める
+    const capSize = Math.min(...lines.map((l) => fitSize(c, l, 88, W - 100)));
+    lines.forEach((l, i) => txt(c, l, W / 2, y0 + i * 104, capSize, PAPER, { align: 'center' }));
+    txt(c, cp.sub, W / 2, y0 + (lines.length - 1) * 104 + 76, fitSize(c, cp.sub, 34, W - 80, BODY, 900), GOLD, { font: BODY, weight: 900, align: 'center', spacing: 2 });
     c.restore();
   }
   // 真ん中：ゲームの画面（見せる範囲 v を横幅いっぱいに）
@@ -959,7 +1005,7 @@ function composeTall(g, sc, v) {
     x += ws[i] + 14;
   });
   // 下：遊べる場所
-  txt(c, 'ブラウザで今すぐ・無料', W / 2, 1686, 42, PAPER, { font: BODY, weight: 900, align: 'center', spacing: 2 });
+  txt(c, L('ブラウザで今すぐ・無料', 'Free · play now in your browser'), W / 2, 1686, 42, PAPER, { font: BODY, weight: 900, align: 'center', spacing: 2 });
   rect(c, W / 2 - 380, 1716, 760, 100, GOLD);
   txt(c, 'rengeki.pages.dev', W / 2, 1784, 56, INK, { align: 'center' });
 }
@@ -1100,8 +1146,9 @@ const extra = [
   ...selectHeading(), ...RANK.map((r) => r.name),
 ].join('');
 const allChars = [...new Set(sources.join('') + extra + '0123456789')].filter((ch) => ch > ' ').join('');
-const zhChars = LANG_LINES[3].label + LANG_LINES[3].win + LANG_LINES[3].rate + '中文';
-const koChars = LANG_LINES[4].label + LANG_LINES[4].win + LANG_LINES[4].rate;
+const langLine = (label) => LANG_LINES.find((l) => l.label === label);
+const zhChars = langLine('简体中文').label + langLine('简体中文').win + langLine('简体中文').rate + '中文';
+const koChars = langLine('한국어').label + langLine('한국어').win + langLine('한국어').rate;
 await Promise.all([
   document.fonts.load(`80px "Dela Gothic One"`, allChars),
   ...[500, 700, 900].map((w) => document.fonts.load(`${w} 30px "Zen Kaku Gothic New"`, allChars)),
