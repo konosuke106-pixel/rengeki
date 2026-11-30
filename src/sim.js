@@ -34,8 +34,8 @@ function newFighter(idx, char, palette) {
   };
 }
 
-// オニの怒り：体力が減るほど攻撃が上がる上限（0.35 なら最大1.35倍）
-const RAGE_MAX = 0.35;
+// オニの怒り：体力が減るほど攻撃が上がる上限（0.25 なら最大1.25倍）
+const RAGE_MAX = 0.25;
 
 export function createMatch({ p1 = 'kagari', p2 = 'goutetsu', training = false, stage = null, gimmicks = false } = {}) {
   const s = {

@@ -108,7 +108,7 @@ const goutetsuMoves = {
 };
 
 const shizukuMoves = {
-  ...normals({ sp: -1, r: 0.96, d: 0.78 }),
+  ...normals({ sp: -1, r: 0.96, d: 0.88 }),
   spN: {
     id: 'spN', name: '水刃', rank: 4, total: 32, oneProj: true, boxes: [],
     anim: [[0, 'castW'], [7, 'cast']],
@@ -554,7 +554,7 @@ export const CHARS = {
   },
   goutetsu: {
     id: 'goutetsu', name: 'ゴウテツ', kana: '鉄', title: '鉄腕の組み手', style: '遅いが一撃が重い。掴みと耐久で押し切る',
-    hp: 1150, w: 78, h: 196, walk: 4.4, back: 3.4, jump: 17.5, jumpVx: 5.2, dash: 12, dashF: 16,
+    hp: 1250, w: 78, h: 196, walk: 4.4, back: 3.4, jump: 17.5, jumpVx: 5.2, dash: 12, dashF: 16,
     build: 1.38, stats: { 攻撃: 5, 速度: 1, 体力: 5 }, stage: 'foundry',
     palettes: [
       { gi: '#3f5a5c', dark: '#223536', trim: '#e7a321', skin: '#c98d62', hair: '#2a2320' },
@@ -574,8 +574,8 @@ export const CHARS = {
   },
   rai: {
     id: 'rai', name: 'ライ', kana: '雷', title: '雷の棒術家', style: '長い棒で遠くから突く。近づかれると弱い',
-    hp: 1000, w: 60, h: 190, walk: 5.2, back: 4.2, jump: 18.5, jumpVx: 6, dash: 14, dashF: 15,
-    build: 1.05, stats: { 攻撃: 4, 速度: 2, 体力: 3 }, stage: 'storm',
+    hp: 1050, w: 60, h: 190, walk: 5.2, back: 4.2, jump: 18.5, jumpVx: 6, dash: 14, dashF: 15,
+    build: 1.05, stats: { 攻撃: 4, 速度: 2, 体力: 4 }, stage: 'storm',
     cpu: { antiAir: 'spF', zone: 'spD' },
     palettes: [
       { gi: '#5b3fa0', dark: '#2f1f5c', trim: '#ffd84a', skin: '#e2ab84', hair: '#f4f1e8' },
@@ -607,8 +607,8 @@ export const CHARS = {
   },
   kogarashi: {
     id: 'kogarashi', name: 'コガラシ', kana: '氷', title: '氷の罠師', style: '足は遅いが頑丈。氷の罠で動きを封じる',
-    hp: 1020, w: 66, h: 190, walk: 4.8, back: 3.8, jump: 17.8, jumpVx: 5.6, dash: 13, dashF: 16,
-    build: 1.15, stats: { 攻撃: 3, 速度: 2, 体力: 4 }, stage: 'snow',
+    hp: 960, w: 66, h: 190, walk: 4.8, back: 3.8, jump: 17.8, jumpVx: 5.6, dash: 13, dashF: 16,
+    build: 1.15, stats: { 攻撃: 3, 速度: 2, 体力: 3 }, stage: 'snow',
     cpu: { antiAir: 'cH', zone: 'spD' },
     palettes: [
       { gi: '#4f86b8', dark: '#264a6e', trim: '#eef6fb', skin: '#efc9aa', hair: '#dfe9f2' },
@@ -673,8 +673,8 @@ export const CHARS = {
   },
   maboroshi: {
     id: 'maboroshi', name: 'マボロシ', kana: '幻', title: '幻の術師', style: '分身を置き、本体と分身で挟み撃ち',
-    hp: 940, w: 56, h: 184, walk: 5.6, back: 4.8, jump: 18.5, jumpVx: 6.4, dash: 16, dashF: 14,
-    build: 0.92, stats: { 攻撃: 3, 速度: 3, 体力: 2 }, stage: 'mirror',
+    hp: 1000, w: 56, h: 184, walk: 5.6, back: 4.8, jump: 18.5, jumpVx: 6.4, dash: 16, dashF: 14,
+    build: 0.92, stats: { 攻撃: 3, 速度: 3, 体力: 3 }, stage: 'mirror',
     cpu: { antiAir: 'spF', zone: 'spN', setup: 'spD' },
     palettes: [
       { gi: '#d9d2e9', dark: '#8a7fa8', trim: '#7a4ad8', skin: '#f2d6c0', hair: '#2a2240' },
@@ -684,8 +684,8 @@ export const CHARS = {
   },
   tsubasa: {
     id: 'tsubasa', name: 'ツバサ', kana: '翼', title: '翼の舞手', style: '空中で同じ方向2回でダッシュ。ジャンプを押し直して押し続けると滑空',
-    hp: 900, w: 54, h: 180, walk: 6, back: 5, jump: 20, jumpVx: 6.8, dash: 17, dashF: 13,
-    build: 0.86, airDash: 13, glide: 3, stats: { 攻撃: 2, 速度: 5, 体力: 2 }, stage: 'skytower',
+    hp: 960, w: 54, h: 180, walk: 6, back: 5, jump: 20, jumpVx: 6.8, dash: 17, dashF: 13,
+    build: 0.86, airDash: 13, glide: 3, stats: { 攻撃: 2, 速度: 5, 体力: 3 }, stage: 'skytower',
     cpu: { antiAir: 'spD', zone: 'spN', dive: true },
     palettes: [
       { gi: '#3a8ad8', dark: '#1c4a7a', trim: '#f4f0e0', skin: '#f0c8a0', hair: '#f0b030' },

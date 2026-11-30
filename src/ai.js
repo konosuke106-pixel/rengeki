@@ -89,7 +89,7 @@ export function createCpu(levelName = 'normal', seed = 12345) {
     const threat = (op.st === 'attack' && dist < 330) || s.projs.some((q) => q.owner !== idx && Math.abs(q.x - me.x) < 260);
     if (threat && (me.st === 'idle' || me.st === 'walk' || me.st === 'crouch' || me.st === 'guard' || me.st === 'block')) {
       // 当て身を持つキャラは、ときどき構えで受け流す
-      if (plan.parry && me.st !== 'block' && op.st === 'attack' && op.f < 5 && rand() < lv.block / 5) {
+      if (plan.parry && me.st !== 'block' && op.st === 'attack' && op.f < 5 && rand() < lv.block / 8) {
         wait = lv.react;
         return BTN.S;
       }
