@@ -14,6 +14,7 @@ import { Matchmaker } from './lobby.js';
 import { botMatchState, encodeInputs } from './replay.js';
 import { account, onAccount, initAccount, signInGoogle, signOut, deleteAccount, saveName, validName, rankedMatchInfo, matchResultFor, rankedUid, reportStart, reportResult, loadRanking, abnormalEndResult, startBotMatch, finishBotMatch, listBots, pickGuestBot } from './account.js';
 import { T, TX, LANGS, getLang, setLang, onLangChange, applyDom } from './i18n.js';
+import { homeGuideKind } from './homeguide.js';
 
 const $ = (sel) => document.querySelector(sel);
 const screens = ['#screen-title', '#screen-select', '#screen-stage', '#screen-battle'];
@@ -1348,7 +1349,7 @@ document.addEventListener('fullscreenchange', syncFullLabel);
 if (launchedFromHome || (!canFullscreen && !window.matchMedia('(pointer: coarse)').matches)) fullBtn.hidden = true;
 fullBtn.addEventListener('click', async () => {
   if (!canFullscreen) {
-    $('#fullhint').hidden = false;
+    openHomeGuide(hgKind === 'none' ? 'ios' : hgKind);
     return;
   }
   try {
@@ -1362,7 +1363,71 @@ fullBtn.addEventListener('click', async () => {
     }
   } catch { /* 全画面が使えない環境ではそのまま遊ぶ */ }
 });
-bind('#btn-fullhint-close', () => { $('#fullhint').hidden = true; });
+/* ---------- ホーム画面に追加の案内 ---------- */
+// スマホのブラウザで開いたら毎回出す（ホーム画面から開いた時・PC・「今後表示しない」を選んだ端末では出さない）
+const HG_KEY = 'rengeki-homehint';
+const homeGuide = $('#homeguide');
+const hgPart = (sel) => homeGuide.querySelector(sel);
+// 確かめ用：?hg=ios|ios-app|android|android-app でその案内を出す
+const hgForced = new URLSearchParams(location.search).get('hg');
+const hgKind = ['ios', 'ios-app', 'android', 'android-app'].includes(hgForced) ? hgForced : homeGuideKind({
+  ua: navigator.userAgent,
+  coarse: window.matchMedia('(pointer: coarse)').matches,
+  standalone: launchedFromHome,
+  platform: navigator.platform || '',
+  maxTouchPoints: navigator.maxTouchPoints || 0,
+});
+let hgInstall = null; // Android の Chrome が「追加」を許したときの合図（beforeinstallprompt）
+function openHomeGuide(kind) {
+  homeGuide.dataset.kind = kind;
+  hgPart('.hg-copied').hidden = true;
+  homeGuide.hidden = false;
+}
+function closeHomeGuide() { homeGuide.hidden = true; }
+// 追加を許されていればボタン1つ、許されていなければ手順
+function syncInstall() {
+  hgPart('.hg-install').hidden = !hgInstall;
+  hgPart('.hg-manual').hidden = !!hgInstall;
+}
+function installed() {
+  hgInstall = null;
+  hgPart('.hg-install').hidden = true;
+  hgPart('.hg-manual').hidden = true;
+  hgPart('.hg-done').hidden = false;
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  hgInstall = e;
+  syncInstall();
+});
+window.addEventListener('appinstalled', installed);
+bind('#btn-hg-install', async () => {
+  const ev = hgInstall;
+  if (!ev) return;
+  ev.prompt();
+  const choice = await ev.userChoice.catch(() => null);
+  if (choice && choice.outcome === 'accepted') installed();
+});
+hgPart('.hg-copy').addEventListener('click', async () => {
+  const url = location.origin + location.pathname;
+  const out = hgPart('.hg-copied');
+  try {
+    await navigator.clipboard.writeText(url);
+    out.textContent = T('コピーしたよ。Safari か Chrome に貼り付けて開いてね');
+  } catch {
+    out.textContent = T('このアドレスを Safari か Chrome で開いてね：{url}', { url });
+  }
+  out.hidden = false;
+});
+bind('#btn-hg-play', closeHomeGuide);
+bind('#btn-hg-never', () => {
+  try { localStorage.setItem(HG_KEY, 'off'); } catch { /* 覚えられなくても閉じる */ }
+  closeHomeGuide();
+});
+syncInstall();
+let hgOff = false;
+try { hgOff = localStorage.getItem(HG_KEY) === 'off'; } catch { /* 読めなければ毎回出す */ }
+if (hgKind !== 'none' && (hgForced || !hgOff)) openHomeGuide(hgKind);
 
 window.addEventListener('pointerdown', unlockAudio, { capture: true });
 window.addEventListener('keydown', unlockAudio, { capture: true });

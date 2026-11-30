@@ -258,6 +258,22 @@ kbd { font-family: inherit; font-weight: 700; color: var(--gold); }
 .room-code { font-family: var(--display); font-size: clamp(38px, 15vh, 76px); line-height: 1; letter-spacing: .1em; color: var(--gold); -webkit-user-select: text; user-select: text; }
 .online-error { margin: 0; color: #ff8a7a; font-weight: 700; font-size: clamp(12px, 3vh, 15px); }
 
+/* ホーム画面に追加の案内（縦持ちの案内より手前）。data-kind で iPhone／Android とアプリの中を出し分ける */
+#homeguide { z-index: 40; }
+#homeguide [hidden] { display: none !important; }
+#homeguide h2 { font-size: clamp(20px, min(7vw, 8vh), 44px); }
+#homeguide p { margin: 0; font-size: clamp(13px, 3.2vh, 16px); line-height: 1.55; }
+#homeguide .hg-ios, #homeguide .hg-android, #homeguide .hg-app, #homeguide .hg-note { display: none; }
+#homeguide[data-kind^="ios"] .hg-ios, #homeguide[data-kind^="android"] .hg-android, #homeguide[data-kind$="-app"] .hg-app, #homeguide[data-kind="ios"] .hg-note { display: block; }
+#homeguide .hg-app { display: none; border-left: 6px solid var(--gold); padding-left: 12px; }
+#homeguide[data-kind$="-app"] .hg-app { display: grid; gap: 1.2vh; }
+#homeguide .hg-lead { font-weight: 900; font-size: clamp(14px, 3.6vh, 18px); }
+#homeguide .hg-note { opacity: .85; }
+#homeguide .hg-copied { font-weight: 700; color: var(--gold); word-break: break-all; }
+.hg-steps { margin: 0; padding-left: 1.5em; display: grid; gap: 1.2vh; font-size: clamp(13px, 3.4vh, 17px); line-height: 1.5; font-weight: 700; }
+.hg-icon { width: 2.4em; height: 2.4em; border-radius: 22%; vertical-align: middle; margin-left: .5em; }
+#homeguide .hg-done { font-weight: 900; color: var(--gold); }
+
 /* 縦持ちの案内 */
 #rotate { display: none; position: absolute; inset: 0; z-index: 30; background: var(--persimmon); color: var(--ink); align-items: center; justify-content: center; flex-direction: column; gap: 16px; text-align: center; padding-inline: 24px; }
 #rotate b { font-family: var(--display); font-weight: 400; font-size: 34px; line-height: 1.3; }
