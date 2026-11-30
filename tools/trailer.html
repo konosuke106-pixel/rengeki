@@ -607,11 +607,12 @@ function scheduleMusic(ac, out, t0) {
 // 日本語の字体は字ごとに分けて配られるので、使う字を全部指定して読み込む
 const sources = await Promise.all([location.pathname, '../src/render.js'].map((u) => fetch(u).then((r) => r.text()).catch(() => '')));
 const allChars = [...new Set(sources.join('') + Object.values(CHARS).map((c) => T(c.name)).join('') + '0123456789')].filter((ch) => ch > ' ').join('');
-await Promise.all([
+// 1つ失敗しても残りを待つ（Promise.all だと、どれかが失敗した時点で字体を待たずに描き始めてしまう）
+await Promise.allSettled([
   document.fonts.load(`80px ${DISPLAY}`, allChars),
   ...[700, 900].map((w) => document.fonts.load(`${w} 30px ${BODY}`, allChars)),
   icon.decode(),
-]).catch(() => {});
+]);
 
 if (STILL !== null) {
   // shots=100,300 なら、そのコマを PNG で録画用のサーバーに送る（record-trailer.mjs --shots）

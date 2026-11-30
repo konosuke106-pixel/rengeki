@@ -1,0 +1,721 @@
+<!doctype html>
+<!--
+  「ホーム画面に追加して遊ぼう」の宣伝動画（縦長 1080x1920、約20秒）。X の投稿に付ける。
+  X などのアプリから開いた人に、Safari で開く → 共有 → ホーム画面に追加 → アイコンから開く → 横向きの全画面、の順に見せる。
+  スマホの画面は作り物（X のロゴなどは描かない。中のリンクの絵は promo/ の自分の画像）。最後のゲームの画面は本物の戦闘エンジンで再生する。
+  開発サーバーで http://localhost:5180/tools/promo-home.html?lang=en         … その場で再生（画面を押すと音つき）
+                 http://localhost:5180/tools/promo-home.html?lang=en&still=600 … 600コマ目の静止画
+  録画は node tools/record-trailer.mjs --page=promo-home --tall --lang=en（dist/promo-home-tall-en.mp4）。?lang=en なしは日本語
+-->
+<html lang="ja"><head><meta charset="utf-8">
+<title>連撃 RENGEKI ホーム画面に追加の動画</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+html, body { margin: 0; background: #000; }
+canvas { display: block; width: auto; height: 100vh; aspect-ratio: 9 / 16; }
+</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import { createMatch, step, cloneState } from '../src/sim.js';
+import { createCpu } from '../src/ai.js';
+import { CHARS } from '../src/characters.js';
+import { POSES } from '../src/poses.js';
+import { Renderer, paintFighter } from '../src/render.js';
+import { audioTap, setMuted, isMuted, playSound } from '../src/audio.js';
+import { setLang } from '../src/i18n.js';
+
+const params = new URLSearchParams(location.search);
+const EN = params.get('lang') === 'en';
+setLang(EN ? 'en' : 'ja');
+const L = (ja, en) => (EN ? en : ja);
+const STILL = params.has('still') ? Number(params.get('still')) : null;
+const RECORD = params.has('record');
+const W = 1080, H = 1920;
+const BAR = 96; // 150BPM で1小節 = 96コマ
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+// ゲームの画面（16:9）はここに描いて、横向きのスマホにはめ込む
+const pic = document.createElement('canvas');
+pic.width = 1280;
+pic.height = 720;
+const renderer = new Renderer(pic);
+renderer.scale = 1;
+renderer.extraX = 0;
+
+const INK = '#15101c', PAPER = '#f5ecd6', PAPER_DIM = '#d8ccb0', PERSIMMON = '#e4552a', GOLD = '#f6c445', RED = '#d9391f';
+const DISPLAY = '"Dela Gothic One", sans-serif';
+const BODY = '"Zen Kaku Gothic New", sans-serif';
+const SHEET = '#f2efe8'; // スマホのメニューの明るい色
+
+/* ---------- 場面の並び ---------- */
+const STEPS = [
+  { n: 1, title: L('Safariで開く', 'Open in Safari'), sub: L('Xなどのアプリからは「⋯」→「Safariで開く」', 'From X or another app: ⋯ → Open in Safari') },
+  { n: 2, title: L('共有 →\nホーム画面に追加', 'Share → Add to\nHome Screen'), sub: L('共有ボタンがなければ「⋯」の中', 'No Share button? It’s inside ⋯') },
+  { n: 3, title: L('ホーム画面の\nアイコンから開く', 'Open it from your\nHome Screen'), sub: L('アプリみたいに開く', 'It opens like an app') },
+  { n: 4, title: L('全画面で\nバーなし', 'Full screen.\nNo browser bars.'), sub: L('横向きにして遊ぼう', 'Turn it sideways and play') },
+];
+const SCENES = [
+  { kind: 'intro', len: 1.5 * BAR },
+  { kind: 'social', len: 2.5 * BAR, step: STEPS[0] },
+  { kind: 'safari', len: 2.5 * BAR, step: STEPS[1] },
+  { kind: 'home', len: 1.5 * BAR, step: STEPS[2] },
+  { kind: 'game', len: 2 * BAR, step: STEPS[3] },
+  { kind: 'end', len: 2 * BAR },
+];
+let start = 0;
+for (const sc of SCENES) { sc.start = start; start += sc.len; }
+const TOTAL = start;
+// 押す音（場面の中のコマ）
+const TAPS = { social: [24, 90, 140], safari: [30, 96, 170], home: [70] };
+
+/* ---------- 最後に見せる試合（tools/trailer.html の決着の場面と同じ：カガリの16連撃で K.O.） ---------- */
+const CLIP = { p1: 'kagari', p2: 'shizuku', stage: 'rain', seed: [15838, 209458], ko: 6044 };
+CLIP.from = CLIP.ko - 170;
+const WARM = 40;
+(function prepareClip() {
+  const s = createMatch({ p1: CLIP.p1, p2: CLIP.p2, stage: CLIP.stage, gimmicks: true });
+  const cpus = [createCpu('hard', CLIP.seed[0]), createCpu('hard', CLIP.seed[1])];
+  const begin = CLIP.from - WARM;
+  CLIP.inputs = [];
+  for (let f = 0; f < CLIP.from + 2 * BAR + 10; f++) {
+    if (f === begin) CLIP.saved = cloneState(s);
+    const inp = [cpus[0](s, 0), cpus[1](s, 1)];
+    if (f >= begin) CLIP.inputs.push(inp);
+    step(s, inp);
+  }
+})();
+let cur = null;
+function enterClip() {
+  renderer.reset();
+  renderer.setStage(CLIP.stage);
+  const s = cloneState(CLIP.saved);
+  const wasMuted = isMuted();
+  setMuted(true);
+  let i = 0;
+  for (; i < WARM; i++) {
+    step(s, CLIP.inputs[i]);
+    renderer.consume(s.events, s);
+    renderer.tick(s);
+  }
+  setMuted(wasMuted);
+  renderer.banner = null;
+  cur = { s, i, local: 0, slow: 0 };
+}
+function clipStep() {
+  const c = cur;
+  const f = CLIP.from + c.local;
+  const slow = f >= CLIP.ko - 8 && f < CLIP.ko + 24; // 決着の一撃の前後だけスロー
+  c.local++;
+  if (slow && (c.slow++ % 2 === 0)) { renderer.tick(c.s); return; }
+  const inp = CLIP.inputs[c.i++];
+  if (!inp) { renderer.tick(c.s); return; }
+  step(c.s, inp);
+  renderer.consume(c.s.events, c.s);
+  renderer.tick(c.s);
+}
+
+/* ---------- 文字と飾り ---------- */
+const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+function txt(s, x, y, size, fill, { font = DISPLAY, weight = '', align = 'left', base = 'alphabetic', line = 0, spacing = 0, stroke = INK } = {}) {
+  ctx.font = `${weight ? weight + ' ' : ''}${size}px ${font}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = base;
+  ctx.letterSpacing = `${spacing}px`;
+  ctx.lineJoin = 'round';
+  if (line) { ctx.lineWidth = line; ctx.strokeStyle = stroke; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = fill;
+  ctx.fillText(s, x, y);
+  ctx.letterSpacing = '0px';
+}
+function fitSize(s, size, maxW, font = DISPLAY, weight = '') {
+  ctx.font = `${weight ? weight + ' ' : ''}${size}px ${font}`;
+  ctx.letterSpacing = '0px';
+  const w = ctx.measureText(s).width;
+  return w > maxW ? Math.floor((size * maxW) / w) : size;
+}
+function rr(x, y, w, h, r, fill) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+}
+function img(im, x, y, w, h, r = 0) {
+  if (!im.complete || !im.naturalWidth) return;
+  ctx.save();
+  if (r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.clip(); }
+  ctx.drawImage(im, x, y, w, h);
+  ctx.restore();
+}
+// 押した所に出す輪（動画用の目印）
+function tapRing(x, y, t, at) {
+  const k = (t - at + 6) / 22;
+  if (k < 0 || k > 1) return;
+  ctx.save();
+  ctx.globalAlpha = k < 0.27 ? k / 0.27 : 1 - (k - 0.27) / 0.73;
+  ctx.fillStyle = 'rgba(246,196,69,.55)';
+  ctx.beginPath();
+  ctx.arc(x, y, 16, 0, Math.PI * 2);
+  ctx.fill();
+  if (t >= at) {
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(x, y, 18 + 34 * ease((t - at) / 14), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function sunBackdrop(sunY = 1180, r = 380) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#2a1638');
+  g.addColorStop(0.62, '#a8342a');
+  g.addColorStop(1, '#f2a53a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(246,196,69,.9)';
+  ctx.beginPath();
+  ctx.arc(W / 2, sunY, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#3a1a30';
+  ctx.beginPath();
+  ctx.moveTo(0, H - 300);
+  for (let x = 0; x <= W + 80; x += 80) ctx.lineTo(x, H - 330 + Math.sin(x * 0.011) * 40 + Math.sin(x * 0.031) * 18);
+  ctx.lineTo(W, H); ctx.lineTo(0, H);
+  ctx.fill();
+}
+const icon = new Image();
+icon.src = '../icon-512.png';
+const header = new Image();
+header.src = '../promo/x-header.png';
+const profile = new Image();
+profile.src = '../promo/x-profile.png';
+
+/* ---------- スマホ（縦向き）：画面の中は 390x780 の座標で描く ---------- */
+const PH = { x: 250, y: 570, w: 580, h: 1128, bezel: 16 };
+const K = (PH.w - PH.bezel * 2) / 390;
+function phoneBody(x, y, w, h, r = 60) {
+  rr(x, y, w, h, r, '#0b0910');
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#4b3f57';
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.stroke();
+}
+function inPhone(draw) {
+  phoneBody(PH.x, PH.y, PH.w, PH.h);
+  ctx.save();
+  ctx.translate(PH.x + PH.bezel, PH.y + PH.bezel);
+  ctx.scale(K, K);
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 390, 780, 32);
+  ctx.clip();
+  draw();
+  ctx.restore();
+}
+function statusBar(dark = true) {
+  const c = dark ? PAPER : INK;
+  txt('9:41', 28, 30, 15, c, { font: BODY, weight: 900 });
+  rr(332, 18, 28, 13, 4, c);
+}
+// ゲームのページ（ブラウザで開いたところ）の見本
+function gamePage(y, h) {
+  rr(0, y, 390, h, 0, INK);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, y, 390, h);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(246,196,69,.9)';
+  ctx.beginPath();
+  ctx.arc(195, y + h * 0.42, 110, 0, Math.PI * 2);
+  ctx.fill();
+  txt('RENGEKI', 195, y + h * 0.42 + 20, 52, PAPER, { align: 'center', line: 10 });
+  txt(L('ブラウザで遊べる対戦格闘', 'Free browser fighting game'), 195, y + h * 0.42 + 160, 17, PAPER_DIM, { font: BODY, weight: 700, align: 'center' });
+  ctx.restore();
+}
+function dots(x, y, c = PAPER) {
+  ctx.fillStyle = c;
+  for (const dx of [-8, 0, 8]) { ctx.beginPath(); ctx.arc(x + dx, y, 2.6, 0, Math.PI * 2); ctx.fill(); }
+}
+function shareGlyph(x, y, c) {
+  ctx.strokeStyle = c;
+  ctx.lineWidth = 2.2;
+  ctx.strokeRect(x - 8, y - 4, 16, 14);
+  ctx.beginPath();
+  ctx.moveTo(x, y + 3); ctx.lineTo(x, y - 13);
+  ctx.moveTo(x - 5, y - 8); ctx.lineTo(x, y - 13); ctx.lineTo(x + 5, y - 8);
+  ctx.stroke();
+}
+function menuRows(x, y, w, rows, hot, rowH = 50, color = INK) {
+  rows.forEach((row, i) => {
+    const ry = y + i * rowH;
+    if (i === hot) rr(x + 6, ry + 4, w - 12, rowH - 8, 10, GOLD);
+    if (i) { ctx.fillStyle = 'rgba(21,16,28,.12)'; ctx.fillRect(x + 14, ry, w - 28, 1); }
+    txt(row, x + 20, ry + rowH / 2 + 6, fitSize(row, 17, w - 70, BODY, 900), color, { font: BODY, weight: 900 });
+  });
+}
+
+// 1：SNS アプリの中 → アプリの中のブラウザ →「⋯」→「Safariで開く」
+function drawSocial(t) {
+  rr(0, 0, 390, 780, 0, '#0f0c14');
+  statusBar();
+  rr(170, 52, 50, 10, 5, '#2e2638');
+  ctx.fillStyle = 'rgba(255,255,255,.08)';
+  ctx.fillRect(0, 84, 390, 1);
+  // 自分の投稿（アイコン・名前・文・リンクの絵）
+  img(profile, 16, 100, 46, 46, 23);
+  txt('RENGEKI', 74, 118, 16, PAPER, { font: BODY, weight: 900 });
+  rr(160, 108, 40, 10, 5, '#3b3145');
+  txt(L('ブラウザで遊べる無料の格ゲー', 'Free 1v1 fighting game in your browser'), 74, 146, 14, PAPER, { font: BODY, weight: 700 });
+  const card = { x: 74, y: 162, w: 300, h: 170 };
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(card.x, card.y, card.w, card.h, 14); ctx.clip();
+  rr(card.x, card.y, card.w, card.h, 0, '#1d1626');
+  img(header, card.x, card.y, card.w, card.w / 3);
+  txt('rengeki.pages.dev', card.x + 12, card.y + 128, 12, '#9a8fa8', { font: BODY, weight: 700 });
+  txt('RENGEKI', card.x + 12, card.y + 152, 15, PAPER, { font: BODY, weight: 900 });
+  ctx.restore();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#3b3145';
+  ctx.beginPath(); ctx.roundRect(card.x, card.y, card.w, card.h, 14); ctx.stroke();
+  for (let i = 0; i < 4; i++) rr(74 + i * 80, 346, 26, 8, 4, '#2e2638');
+  ctx.fillStyle = 'rgba(255,255,255,.08)';
+  ctx.fillRect(0, 372, 390, 1);
+  for (let i = 0; i < 3; i++) { rr(16, 392 + i * 120, 46, 46, 23, '#2e2638'); rr(74, 398 + i * 120, 200, 10, 5, '#2e2638'); rr(74, 418 + i * 120, 280, 10, 5, '#241c2d'); rr(74, 438 + i * 120, 240, 10, 5, '#241c2d'); }
+  tapRing(card.x + card.w / 2, card.y + 60, t, TAPS.social[0]);
+  // アプリの中のブラウザが下から出てくる
+  if (t >= 34) {
+    const k = ease((t - 34) / 12);
+    ctx.save();
+    ctx.translate(0, 780 * (1 - k));
+    rr(0, 0, 390, 780, 0, INK);
+    rr(0, 0, 390, 96, 0, '#1d1626');
+    statusBar();
+    txt('✕', 26, 76, 20, PAPER, { font: BODY, weight: 900 });
+    txt('rengeki.pages.dev', 195, 76, 15, PAPER_DIM, { font: BODY, weight: 700, align: 'center' });
+    dots(356, 70, t >= TAPS.social[1] ? GOLD : PAPER);
+    gamePage(96, 684);
+    if (t >= TAPS.social[1] + 6) {
+      const km = ease((t - TAPS.social[1] - 6) / 8);
+      ctx.globalAlpha = km;
+      const m = { x: 160, y: 100, w: 220 };
+      rr(m.x, m.y, m.w, 162, 14, SHEET);
+      menuRows(m.x, m.y + 6, m.w, [L('Safariで開く', 'Open in Safari'), L('リンクをコピー', 'Copy link'), L('共有', 'Share')], t >= TAPS.social[2] ? 0 : -1);
+      ctx.globalAlpha = 1;
+      tapRing(m.x + m.w / 2, m.y + 31, t, TAPS.social[2]);
+    }
+    tapRing(356, 70, t, TAPS.social[1]);
+    ctx.restore();
+  }
+  // Safari に替わる
+  if (t >= 170) {
+    ctx.globalAlpha = ease((t - 170) / 12);
+    drawSafari(-1);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// 2：Safari →「共有」→「ホーム画面に追加」→「追加」（t < 0 は Safari を開いただけの絵）
+function drawSafari(t) {
+  rr(0, 0, 390, 780, 0, INK);
+  gamePage(44, 640);
+  statusBar();
+  rr(0, 684, 390, 96, 0, '#1d1626');
+  rr(16, 692, 358, 40, 12, '#2e2638');
+  txt('rengeki.pages.dev', 195, 718, 15, PAPER_DIM, { font: BODY, weight: 700, align: 'center' });
+  // 下のボタン：戻る・進む・共有・ブックマーク・タブ
+  txt('‹', 40, 770, 30, PAPER_DIM, { font: BODY, weight: 700, align: 'center' });
+  txt('›', 115, 770, 30, '#5a5066', { font: BODY, weight: 700, align: 'center' });
+  shareGlyph(195, 760, t >= TAPS.safari[0] ? GOLD : PAPER);
+  ctx.strokeStyle = PAPER_DIM; ctx.lineWidth = 2;
+  ctx.strokeRect(266, 750, 18, 16);
+  ctx.strokeRect(342, 748, 16, 16); ctx.strokeRect(346, 752, 16, 16);
+  if (t < 0) return;
+  tapRing(195, 758, t, TAPS.safari[0]);
+  // 共有のメニュー
+  if (t >= 36) {
+    const k = ease((t - 36) / 12);
+    ctx.fillStyle = `rgba(0,0,0,${0.4 * k})`;
+    ctx.fillRect(0, 0, 390, 780);
+    const sy = 780 - 440 * k;
+    rr(0, sy, 390, 460, 22, SHEET);
+    img(icon, 20, sy + 20, 48, 48, 11);
+    txt('RENGEKI', 82, sy + 40, 16, INK, { font: BODY, weight: 900 });
+    txt('rengeki.pages.dev', 82, sy + 62, 13, '#6b6275', { font: BODY, weight: 700 });
+    const rows = [L('コピー', 'Copy'), L('ブックマークを追加', 'Add to Bookmarks'), L('ホーム画面に追加', 'Add to Home Screen'), L('ページを検索', 'Find on Page')];
+    rr(14, sy + 90, 362, rows.length * 54 + 8, 14, '#ffffff');
+    menuRows(14, sy + 94, 362, rows, t >= TAPS.safari[1] ? 2 : -1, 54);
+    // 「ホーム画面に追加」の印（四角に＋）
+    const iy = sy + 94 + 2 * 54 + 27;
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.strokeRect(336, iy - 9, 18, 18);
+    ctx.beginPath(); ctx.moveTo(345, iy - 5); ctx.lineTo(345, iy + 5); ctx.moveTo(340, iy); ctx.lineTo(350, iy); ctx.stroke();
+    tapRing(195, iy, t, TAPS.safari[1]);
+  }
+  // 「ホーム画面に追加」の確認（名前は今のゲームと同じ。index.html の apple-mobile-web-app-title）
+  if (t >= 116) {
+    const k = ease((t - 116) / 12);
+    ctx.save();
+    ctx.translate(0, 780 * (1 - k));
+    rr(0, 44, 390, 736, 22, SHEET);
+    txt(L('キャンセル', 'Cancel'), 22, 92, 16, '#6b6275', { font: BODY, weight: 700 });
+    txt(L('ホーム画面に追加', 'Add to Home Screen'), 195, 92, 16, INK, { font: BODY, weight: 900, align: 'center' });
+    if (t >= TAPS.safari[2]) rr(318, 70, 58, 32, 10, GOLD);
+    txt(L('追加', 'Add'), 347, 92, 17, INK, { font: BODY, weight: 900, align: 'center' });
+    rr(14, 124, 362, 92, 14, '#ffffff');
+    img(icon, 28, 138, 64, 64, 15);
+    txt('連撃', 110, 168, 18, INK, { font: BODY, weight: 900 });
+    ctx.fillStyle = 'rgba(21,16,28,.12)'; ctx.fillRect(110, 180, 250, 1);
+    txt('rengeki.pages.dev', 110, 202, 13, '#6b6275', { font: BODY, weight: 700 });
+    tapRing(347, 86, t, TAPS.safari[2]);
+    ctx.restore();
+  }
+}
+
+// 3：ホーム画面にアイコンができる → 押す → 開く
+function drawHome(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, 780);
+  g.addColorStop(0, '#5a3a7a');
+  g.addColorStop(1, '#1d1626');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 390, 780);
+  statusBar();
+  const cell = 390 / 4, ic = 62;
+  const mine = { r: 1, c: 1 };
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) {
+    if (r === mine.r && c === mine.c) continue;
+    const x = cell * c + (cell - ic) / 2, y = 70 + r * 104;
+    rr(x, y, ic, ic, 15, 'rgba(255,255,255,.16)');
+    rr(x + 10, y + ic + 10, ic - 20, 6, 3, 'rgba(255,255,255,.22)');
+  }
+  rr(14, 668, 362, 96, 30, 'rgba(255,255,255,.14)');
+  for (let c = 0; c < 4; c++) rr(cell * c + (cell - ic) / 2, 685, ic, ic, 15, 'rgba(255,255,255,.18)');
+  const ix = cell * mine.c + cell / 2, iy = 70 + mine.r * 104 + ic / 2;
+  // できたばかりのアイコン（ぽんと出る・光る）
+  const p = Math.min(1, Math.max(0, (t - 6) / 10));
+  const z = p < 1 ? 0.3 + ease(p) * 0.7 + 0.25 * Math.sin(p * Math.PI) : 1;
+  ctx.fillStyle = `rgba(246,196,69,${0.28 + 0.12 * Math.sin(t / 5)})`;
+  ctx.beginPath(); ctx.arc(ix, iy, ic * 0.95 * z, 0, Math.PI * 2); ctx.fill();
+  img(icon, ix - (ic * z) / 2, iy - (ic * z) / 2, ic * z, ic * z, 15 * z);
+  rr(ix - 21, iy + ic / 2 + 10, 42, 6, 3, 'rgba(255,255,255,.5)');
+  tapRing(ix, iy, t, TAPS.home[0]);
+  // 開くとアイコンが画面いっぱいに広がる
+  if (t >= 80) {
+    const k = ease((t - 80) / 14);
+    const x0 = ix - ic / 2, y0 = iy - ic / 2;
+    const x = x0 * (1 - k), y = y0 * (1 - k), w = ic + (390 - ic) * k, h = ic + (780 - ic) * k;
+    rr(x, y, w, h, 15 + 17 * k, INK);
+    const s = Math.min(w, h) * 0.5;
+    img(icon, x + (w - s) / 2, y + (h - s) / 2, s, s, s * 0.22);
+  }
+}
+
+/* ---------- 場面ごとの描画（動画 1080x1920） ---------- */
+function stepBg() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#2a1638');
+  g.addColorStop(0.35, INK);
+  g.addColorStop(1, INK);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+function stepCaption(stp, t) {
+  const k = ease(t / 10);
+  ctx.save();
+  ctx.globalAlpha = k;
+  ctx.translate(0, (1 - k) * 30);
+  txt('RENGEKI', W / 2, 92, 40, PAPER_DIM, { align: 'center', spacing: 4 });
+  ctx.fillStyle = PERSIMMON;
+  ctx.beginPath(); ctx.arc(W / 2, 200, 54, 0, Math.PI * 2); ctx.fill();
+  txt(String(stp.n), W / 2, 226, 70, PAPER, { align: 'center' });
+  const lines = stp.title.split('\n');
+  const size = Math.min(...lines.map((l) => fitSize(l, 92, W - 100)));
+  lines.forEach((l, i) => txt(l, W / 2, 352 + i * 100, size, PAPER, { align: 'center' }));
+  txt(stp.sub, W / 2, 352 + (lines.length - 1) * 100 + 76, fitSize(stp.sub, 36, W - 80, BODY, 900), GOLD, { font: BODY, weight: 900, align: 'center' });
+  ctx.restore();
+}
+function urlBar() {
+  rr(W / 2 - 330, 1772, 660, 96, 0, GOLD);
+  txt('rengeki.pages.dev', W / 2, 1838, 54, INK, { align: 'center' });
+}
+
+function drawIntro(t) {
+  sunBackdrop(1240, 400);
+  const p = Math.min(1, Math.max(0, (t - 6) / 12));
+  const z = p < 1 ? 0.4 + 0.6 * ease(p) + 0.18 * Math.sin(p * Math.PI) : 1;
+  const s = 400 * z;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.45)';
+  ctx.shadowBlur = 40;
+  rr(W / 2 - s / 2, 560 - s / 2, s, s, 90 * z, INK);
+  ctx.restore();
+  img(icon, W / 2 - s / 2, 560 - s / 2, s, s, 90 * z);
+  if (t >= 30) {
+    const k = ease((t - 30) / 10);
+    ctx.globalAlpha = k;
+    const lines = L(['スマホの連撃を', 'アプリみたいに'], ['Play RENGEKI', 'like an app']);
+    const size = Math.min(...lines.map((l) => fitSize(l, 120, W - 100)));
+    lines.forEach((l, i) => txt(l, W / 2, 940 + i * 140, size, PAPER, { align: 'center', line: 14 }));
+    ctx.globalAlpha = 1;
+  }
+  if (t >= 60) {
+    ctx.globalAlpha = ease((t - 60) / 10);
+    const s2 = L('ホーム画面に追加するだけ', 'Just add it to your Home Screen');
+    txt(s2, W / 2, 1270, fitSize(s2, 50, W - 120, BODY, 900), PAPER, { font: BODY, weight: 900, align: 'center', line: 10 });
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawGame(t) {
+  // 縦向きのスマホが横に回って、全画面のゲームになる
+  const LP = { x: 44, y: 820, w: 992, h: 572, bezel: 16 };
+  if (t < 22) {
+    const k = ease(t / 20);
+    ctx.save();
+    ctx.globalAlpha = 1 - k;
+    ctx.translate(PH.x + PH.w / 2, PH.y + PH.h / 2);
+    ctx.rotate(-Math.PI / 2 * k);
+    ctx.translate(-(PH.x + PH.w / 2), -(PH.y + PH.h / 2));
+    inPhone(() => { rr(0, 0, 390, 780, 0, INK); img(icon, 115, 310, 160, 160, 36); });
+    ctx.restore();
+  }
+  const k = ease((t - 10) / 14);
+  if (t >= 10) {
+    ctx.save();
+    ctx.globalAlpha = k;
+    phoneBody(LP.x, LP.y, LP.w, LP.h, 56);
+    const sx = LP.x + LP.bezel, sy = LP.y + LP.bezel, sw = LP.w - LP.bezel * 2, sh = LP.h - LP.bezel * 2;
+    ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 40); ctx.clip();
+    ctx.drawImage(pic, sx, sy, sw, sh);
+    ctx.restore();
+  }
+}
+
+function drawEnd(t) {
+  sunBackdrop(1400, 420);
+  const me = CHARS.kagari;
+  ctx.save();
+  ctx.translate(800, 1830);
+  ctx.scale(1.4, 1.4);
+  paintFighter(ctx, me, me.palettes[0], POSES.heavy, 0, 0, -1, { clock: t });
+  ctx.restore();
+  ctx.fillStyle = 'rgba(21,16,28,.8)';
+  ctx.fillRect(0, 0, W, 1380);
+  txt(L('連撃', 'RENGEKI'), W / 2, 330, EN ? fitSize('RENGEKI', 200, W - 120) : 230, PAPER, { align: 'center' });
+  const free = L('無料・ダウンロード不要', 'Free · no download');
+  txt(free, W / 2, 450, 50, GOLD, { font: BODY, weight: 900, align: 'center' });
+  const rows = [
+    ['iPhone', L('Safari →「共有」→「ホーム画面に追加」', 'Safari → Share → Add to Home Screen')],
+    ['Android', L('Chrome →「︙」→「ホーム画面に追加」', 'Chrome → ⋮ → Add to Home screen')],
+  ];
+  rows.forEach(([who, how], i) => {
+    if (t < 16 + i * 14) return;
+    ctx.globalAlpha = ease((t - 16 - i * 14) / 10);
+    const y = 560 + i * 200;
+    rr(60, y, W - 120, 170, 20, '#241c2d');
+    rr(60, y, 12, 170, 6, PERSIMMON);
+    txt(who, 110, y + 64, 44, GOLD, { font: BODY, weight: 900 });
+    txt(how, 110, y + 130, fitSize(how, 44, W - 240, BODY, 900), PAPER, { font: BODY, weight: 900 });
+    ctx.globalAlpha = 1;
+  });
+  if (t >= 50) {
+    const k = ease((t - 50) / 10);
+    ctx.save();
+    ctx.translate(W / 2, 1040);
+    ctx.scale(0.9 + 0.1 * k, 0.9 + 0.1 * k);
+    rr(-440, 0, 880, 124, 0, GOLD);
+    txt('rengeki.pages.dev', 0, 84, 70, INK, { align: 'center' });
+    ctx.restore();
+    txt(L('スマホでもPCでも遊べる', 'Phone or PC'), W / 2, 1250, 40, PAPER, { font: BODY, weight: 700, align: 'center' });
+  }
+}
+
+/* ---------- 時間の進め方 ---------- */
+let sceneIdx = -1;
+let flash = 0;
+const cue = (t, at, fn) => { if (t === at && STILL === null) fn(); };
+function frame(g) {
+  let n = SCENES.findIndex((sc) => g >= sc.start && g < sc.start + sc.len);
+  if (n < 0) n = SCENES.length - 1;
+  const sc = SCENES[n];
+  if (n !== sceneIdx) {
+    sceneIdx = n;
+    if (sc.kind === 'game') enterClip();
+    flash = sc.kind === 'game' ? 0 : 0.8;
+  }
+  const t = g - sc.start;
+  for (const at of TAPS[sc.kind] || []) cue(t, at, () => playSound('ui'));
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  if (sc.kind === 'intro') drawIntro(t);
+  else if (sc.kind === 'end') drawEnd(t);
+  else {
+    stepBg();
+    if (sc.kind === 'game') {
+      while (cur.local <= t) clipStep();
+      renderer.draw(cur.s, {});
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      drawGame(t);
+    } else inPhone(() => (sc.kind === 'social' ? drawSocial(t) : sc.kind === 'safari' ? drawSafari(t) : drawHome(t)));
+    stepCaption(sc.step, t);
+    urlBar();
+  }
+  if (flash > 0) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = `rgba(255,250,235,${flash * 0.6})`;
+    ctx.fillRect(0, 0, W, H);
+    flash = Math.max(0, flash - 0.25);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* ---------- 太鼓っぽい BGM（tools/trailer.html と同じ作り。ファイルを使わず合成） ---------- */
+function scheduleMusic(ac, dest, t0) {
+  const beat = 60 / 150;
+  const noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+  const nd = noiseBuf.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const bus = ac.createGain();
+  bus.gain.value = 0.85;
+  bus.connect(dest);
+  const hiss = (at, dur, freq, vol, type = 'bandpass') => {
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = ac.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    src.connect(f).connect(g).connect(bus);
+    src.start(at, Math.random() * 0.5); src.stop(at + dur + 0.02);
+  };
+  const don = (at, vol = 1) => {
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(150, at);
+    o.frequency.exponentialRampToValueAtTime(46, at + 0.32);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.9 * vol, at + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+    o.connect(g).connect(bus);
+    o.start(at); o.stop(at + 0.55);
+    hiss(at, 0.06, 900, 0.35 * vol);
+  };
+  const ka = (at, vol = 0.3) => hiss(at, 0.05, 3200, vol, 'highpass');
+  const pluck = (at, semi, vol = 0.15, dur = 0.32) => {
+    const f = 293.66 * Math.pow(2, semi / 12);
+    for (const [type, mul, v] of [['triangle', 1, 1], ['sawtooth', 2, 0.25]]) {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(3200, at);
+      lp.frequency.exponentialRampToValueAtTime(600, at + dur);
+      o.type = type;
+      o.frequency.value = f * mul;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(vol * v, at + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(lp).connect(g).connect(bus);
+      o.start(at); o.stop(at + dur + 0.05);
+    }
+  };
+  const crash = (at, vol = 0.4) => hiss(at, 1.4, 6000, vol, 'highpass');
+  const endAt = SCENES[SCENES.length - 1].start / BAR; // 最後の場面が始まる小節
+  const RIFF = [12, null, 10, 7, null, 5, 7, null, 12, null, 10, 12, 15, null, 12, null];
+  const RIFF2 = [7, null, 5, 3, null, 0, 3, 5, 7, null, 10, 7, 12, null, null, null];
+  // 場面が替わるところでシンバル
+  for (const sc of SCENES.slice(1, -1)) crash(t0 + (sc.start / BAR) * 4 * beat, 0.3);
+  for (let b = 0; b < Math.ceil(endAt); b++) {
+    const bt = t0 + b * 4 * beat;
+    if (b === 0) { don(bt + beat, 1.1); don(bt + 2 * beat, 1.1); crash(bt + 2 * beat, 0.25); for (const e of [3, 3.5]) ka(bt + e * beat, 0.2); continue; }
+    const room = Math.min(4, (endAt - b) * 4) * beat;
+    const at = (e) => (e * beat < room - 0.01 ? bt + e * beat : null);
+    for (const [e, v] of [[0, 0.9], [1.5, 0.6], [2, 0.8], [3.5, 0.5]]) if (at(e) !== null) don(at(e), v);
+    for (const e of [1, 2.5, 3]) if (at(e) !== null) ka(at(e));
+    for (let i = 0; i < 8; i++) if (at(i / 2) !== null) hiss(at(i / 2), 0.03, 8000, 0.07, 'highpass');
+    const riff = (b % 4 < 2 ? RIFF : RIFF2);
+    for (let i = 0; i < 8; i++) {
+      const semi = riff[(b % 2) * 8 + i];
+      if (semi !== null && at(i / 2) !== null) pluck(at(i / 2), semi);
+    }
+    pluck(bt, b % 4 === 3 ? -2 : -12, 0.13, Math.min(1.4, room));
+  }
+  const te = t0 + endAt * 4 * beat;
+  don(te, 1.3); crash(te, 0.5); pluck(te, 12, 0.2, 1.2); pluck(te, 0, 0.14, 1.4);
+  don(te + 6 * beat, 0.6); ka(te + 7 * beat, 0.2);
+}
+
+/* ---------- 実行 ---------- */
+// 日本語の字体は字ごとに分けて配られるので、使う字を全部指定して読み込む
+const source = await fetch(location.pathname).then((r) => r.text()).catch(() => '');
+const allChars = [...new Set(source + '0123456789')].filter((ch) => ch > ' ').join('');
+// 1つ失敗しても残りを待つ（Promise.all だと、どれかが失敗した時点で字体を待たずに描き始めてしまう）
+await Promise.allSettled([
+  document.fonts.load(`80px ${DISPLAY}`, allChars),
+  ...[500, 700, 900].map((w) => document.fonts.load(`${w} 30px ${BODY}`, allChars)),
+  icon.decode(), header.decode(), profile.decode(),
+]);
+
+if (STILL !== null) {
+  // shots=100,300 なら、そのコマを PNG で録画用のサーバーに送る（record-trailer.mjs --shots）
+  const shots = new Set((params.get('shots') || '').split(',').filter(Boolean).map(Number));
+  for (let g = 0; g <= STILL; g++) {
+    frame(g);
+    if (shots.has(g)) {
+      const png = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+      await fetch(`/shot?g=${g}`, { method: 'POST', body: png });
+    }
+  }
+  document.title = 'ready';
+} else {
+  const play = async () => {
+    const tap = audioTap();
+    const ac = tap && tap.ctx;
+    if (ac && ac.state !== 'running') await ac.resume().catch(() => {});
+    let recorder = null;
+    let videoTrack = null;
+    const chunks = [];
+    let type = '';
+    if (RECORD) {
+      // 描いたコマを1枚ずつ自分で渡す（自動で拾わせると、画面なしの Edge ではコマが落ちる）
+      videoTrack = canvas.captureStream(0).getVideoTracks()[0];
+      const stream = new MediaStream([videoTrack, ...(tap ? tap.stream.getAudioTracks() : [])]);
+      type = ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4', 'video/webm;codecs="vp9,opus"', 'video/webm']
+        .find((t) => MediaRecorder.isTypeSupported(t));
+      recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: Number(params.get('vbr')) || 12e6, audioBitsPerSecond: 192e3 });
+      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      recorder.start(1000);
+    }
+    const push = () => { if (videoTrack) videoTrack.requestFrame(); };
+    sceneIdx = -1;
+    frame(0);
+    push();
+    // コマ送りはなめらかな performance.now で数える（音の時計は細かく飛ぶため）。BGM は同じ瞬間に始める
+    const t0 = performance.now() / 1000 + 0.15;
+    if (ac && ac.state === 'running') scheduleMusic(ac, tap.master, ac.currentTime + 0.15);
+    let shown = 0;
+    await new Promise((done) => {
+      const loop = () => {
+        const g = Math.floor((performance.now() / 1000 - t0) * 60);
+        while (shown < g && shown < TOTAL) { frame(++shown); push(); }
+        if (shown >= TOTAL) { done(); return; }
+        setTimeout(loop, 4);
+      };
+      loop();
+    });
+    if (recorder) {
+      await new Promise((r) => setTimeout(r, 400));
+      await new Promise((r) => { recorder.onstop = r; recorder.stop(); });
+      const blob = new Blob(chunks, { type });
+      await fetch('/upload', { method: 'POST', headers: { 'Content-Type': type }, body: blob });
+      document.title = 'uploaded';
+    }
+  };
+  if (RECORD) play();
+  else {
+    frame(0);
+    canvas.addEventListener('pointerdown', () => play(), { once: true });
+  }
+}
+</script></body></html>
