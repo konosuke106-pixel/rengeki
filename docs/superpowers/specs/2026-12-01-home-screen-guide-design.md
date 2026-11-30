@@ -35,7 +35,8 @@ X の投稿から来る人が多くなる見込みで、その人たちは X ア
 ## 文と言葉
 - 文はすべて `T()` で4言語の訳も足す（`tests/i18n.test.mjs` が見張る）
 - 「今後表示しない」は `localStorage` の `rengeki-homehint` に覚える。使えない環境では毎回出る（遊ぶのは止めない）
-- アイコンの名前は今のまま（`連撃`）。案内では名前ではなくアイコンの絵を見せるので、名前を RENGEKI に替えても案内は直さなくてよい（替えるかは別に決める）
+- ホーム画面のアイコンの名前は「連撃」から **RENGEKI** に替える（本人、2026-12-01）。`manifest.webmanifest` の `short_name`、`index.html` と `tools/build.mjs` の `apple-mobile-web-app-title`。案内では名前ではなくアイコンの絵を見せる
+- 手順動画（`tools/promo-home.html`）の「ホーム画面に追加」の確認画面の名前も RENGEKI にして撮り直す
 
 ## やらないこと
 - 裏方の仕組み（service worker）を足すこと。今のサイトにはないので、Android の Chrome が［ホーム画面に追加］ボタンを許さないことがある。そのときは手順の案内になる
