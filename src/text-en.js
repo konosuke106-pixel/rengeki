@@ -422,6 +422,7 @@ export const TEXT_EN = {
   "アプリの中で開いているときは、まず<kbd>︙</kbd>から<kbd>Chromeで開く</kbd>を押す": "Opened inside an app? First tap <kbd>︙</kbd>, then <kbd>Open in Chrome</kbd>.",
   "リンクをコピー": "Copy link",
   "X などのアプリから開いた人は、先に Safari で開いてね": "Came from X or another app? Open this page in Safari first.",
+  "X などのアプリから開いた人は、先に Chrome で開いてね": "Came from X or another app? Open this page in Chrome first.",
   "<kbd>共有</kbd>ボタン（四角から上向きの矢印）を押す。見当たらなければ<kbd>⋯</kbd>の中にある": "Tap the <kbd>Share</kbd> button (a square with an up arrow). Can't find it? It's inside <kbd>⋯</kbd>.",
   "<kbd>ホーム画面に追加</kbd>を押して、<kbd>追加</kbd>を押す": "Tap <kbd>Add to Home Screen</kbd>, then <kbd>Add</kbd>.",
   "ホーム画面にできたアイコンから開く": "Open it from the new icon on your Home Screen",

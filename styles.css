@@ -263,13 +263,14 @@ kbd { font-family: inherit; font-weight: 700; color: var(--gold); }
 #homeguide [hidden] { display: none !important; }
 #homeguide h2 { font-size: clamp(20px, min(7vw, 8vh), 44px); }
 #homeguide p { margin: 0; font-size: clamp(13px, 3.2vh, 16px); line-height: 1.55; }
-#homeguide .hg-ios, #homeguide .hg-android, #homeguide .hg-app, #homeguide .hg-note { display: none; }
-#homeguide[data-kind^="ios"] .hg-ios, #homeguide[data-kind^="android"] .hg-android, #homeguide[data-kind$="-app"] .hg-app, #homeguide[data-kind="ios"] .hg-note { display: block; }
-#homeguide .hg-app { display: none; border-left: 6px solid var(--gold); padding-left: 12px; }
-#homeguide[data-kind$="-app"] .hg-app { display: grid; gap: 1.2vh; }
+/* 合わない部分を隠すだけにして、見せる部分は元の並べ方（手順の grid など）のまま */
+#homeguide:not([data-kind^="ios"]) .hg-ios, #homeguide:not([data-kind^="android"]) .hg-android, #homeguide:not([data-kind$="-app"]) .hg-app,
+#homeguide:not([data-kind="ios"]) .hg-note-ios, #homeguide:not([data-kind="android"]) .hg-note-android { display: none; }
+#homeguide .hg-app { display: grid; gap: 1.2vh; border-left: 6px solid var(--gold); padding-left: 12px; }
 #homeguide .hg-lead { font-weight: 900; font-size: clamp(14px, 3.6vh, 18px); }
 #homeguide .hg-note { opacity: .85; }
-#homeguide .hg-copied { font-weight: 700; color: var(--gold); word-break: break-all; }
+/* コピーできなかった時の URL は長押しで選べるように（body は選べない設定） */
+#homeguide .hg-copied { font-weight: 700; color: var(--gold); word-break: break-all; -webkit-user-select: text; user-select: text; }
 .hg-steps { margin: 0; padding-left: 1.5em; display: grid; gap: 1.2vh; font-size: clamp(13px, 3.4vh, 17px); line-height: 1.5; font-weight: 700; }
 .hg-icon { width: 2.4em; height: 2.4em; border-radius: 22%; vertical-align: middle; margin-left: .5em; }
 #homeguide .hg-done { font-weight: 900; color: var(--gold); }

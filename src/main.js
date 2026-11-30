@@ -1404,9 +1404,15 @@ window.addEventListener('appinstalled', installed);
 bind('#btn-hg-install', async () => {
   const ev = hgInstall;
   if (!ev) return;
-  ev.prompt();
-  const choice = await ev.userChoice.catch(() => null);
+  // 合図は1回しか使えない。やめた時や失敗した時は手順の案内に戻す
+  hgInstall = null;
+  let choice = null;
+  try {
+    await ev.prompt();
+    choice = await ev.userChoice;
+  } catch { /* 追加の画面を出せなかった */ }
   if (choice && choice.outcome === 'accepted') installed();
+  else syncInstall();
 });
 hgPart('.hg-copy').addEventListener('click', async () => {
   const url = location.origin + location.pathname;
